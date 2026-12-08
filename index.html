@@ -1580,41 +1580,146 @@ create table if not exists public.orders (
         // 2. APPLICATION STATE & PEMISAHAN MODE
         // ==========================================
         let CREATOR_ID = window.sessionStorage.getItem('active_creator_id') || 'creator-1';
-        let registeredCreators = [
-            {
-                id: 'creator-1',
-                slug: 'ardianpratama',
-                name: 'Ardian Pratama',
-                tagline: 'Product Designer & Digital Notion Creator',
-                bio: 'Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.',
-                avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
-                bannerTheme: 'indigo',
-                instagramUrl: '',
-                youtubeUrl: '',
-                websiteUrl: '',
-                verified: true,
-                email: 'ardian@karyadigital.id',
-                password: 'Admin123!'
-            }
-        ];
+        const DEFAULT_CREATOR = {
+            id: 'creator-1',
+            slug: 'ardianpratama',
+            name: 'Ardian Pratama',
+            tagline: 'Product Designer & Digital Notion Creator',
+            bio: 'Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.',
+            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
+            bannerTheme: 'indigo',
+            instagramUrl: '',
+            youtubeUrl: '',
+            websiteUrl: '',
+            verified: true,
+            email: 'ardian@karyadigital.id',
+            password: 'Admin123!'
+        };
+
+        function loadSavedCreators() {
+            try {
+                const raw = window.localStorage.getItem('kd_registered_creators');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [{ ...DEFAULT_CREATOR }];
+        }
+
+        function persistSavedCreators() {
+            try {
+                window.localStorage.setItem('kd_registered_creators', JSON.stringify(registeredCreators));
+            } catch (e) {}
+        }
+
+        let registeredCreators = loadSavedCreators();
         let creatorProfile = { ...registeredCreators[0] };
         const BANNER_THEMES = {
             indigo: 'from-brand-600 via-indigo-600 to-violet-600',
             emerald: 'from-emerald-600 via-teal-600 to-cyan-600',
-            rose: 'from-rose-600 via-pink-600 to-amber-500',
+            rose: 'from-rose-600 via-pink-600 to-orange-500',
             slate: 'from-slate-800 via-slate-900 to-zinc-800',
             sky: 'from-sky-500 via-blue-600 to-indigo-600'
         };
 
         let isCreatorAuthenticated = window.sessionStorage.getItem('creator_auth') === 'true';
+        let localOrders = [];
         let activeCategory = 'Semua';
         let searchQuery = '';
         let currentProduct = null;
         let selectedPaymentMethodId = 'qris';
         let promoDiscountPercent = 0;
         let currentOrder = null;
-        let localOrders = [];
         let countdownInterval = null;
+
+        // ==========================================
+        // 3. HELPER, NAVIGASI & PROFIL HEADER KREATOR
+        // ==========================================
+        function formatRupiah(number) {
+            return 'Rp ' + (Number(number) || 0).toLocaleString('id-ID');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function getBuyerShareUrl() {
+            const base = `${window.location.origin}${window.location.pathname}`;
+            return `${base}?mode=buyer&creator=${encodeURIComponent(creatorProfile.slug || 'ardianpratama')}`;
+        }
+
+        function copyBioLink() {
+            copyToClipboard(getBuyerShareUrl(), 'Tautan Link Pembeli berhasil disalin!');
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(successMsg);
+        }
+
+        function updateHeaderControls(activeViewId) {
+            const roleBadge = document.getElementById('header-role-badge');
+            const btnSwitchBuyer = document.getElementById('btn-switch-buyer');
+            const btnBackDash = document.getElementById('btn-back-to-dashboard');
+            const btnLogout = document.getElementById('btn-creator-logout');
+
+            if (activeViewId === 'view-creator-dashboard') {
+                if (roleBadge) roleBadge.textContent = 'Dashboard Kreator';
+                if (btnSwitchBuyer) btnSwitchBuyer.classList.remove('hidden');
+                if (btnBackDash) btnBackDash.classList.add('hidden');
+                if (btnLogout) btnLogout.classList.remove('hidden');
+            } else {
+                if (roleBadge) roleBadge.textContent = 'Link Pembeli';
+                if (btnSwitchBuyer) btnSwitchBuyer.classList.add('hidden');
+                if (btnBackDash) btnBackDash.classList.toggle('hidden', !isCreatorAuthenticated);
+                if (btnLogout) btnLogout.classList.toggle('hidden', !isCreatorAuthenticated);
+            }
+        }
+
+        function switchView(viewId) {
+            const views = ['view-creator-dashboard', 'view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (id === viewId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            updateHeaderControls(viewId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function showStorefront() {
+            clearInterval(countdownInterval);
+            switchView('view-storefront');
+        }
+
+        function switchToBuyerMode() {
+            clearInterval(countdownInterval);
+            switchView('view-storefront');
+            showToast('Menampilkan pratinjau Link Pembeli');
+        }
+
+        function backToProductDetail() {
+            switchView('view-product-detail');
+        }
 
         function applyCreatorProfileToUI() {
             const nameEl = document.getElementById('storefront-creator-name');
@@ -1622,53 +1727,56 @@ create table if not exists public.orders (
             const bioEl = document.getElementById('storefront-creator-bio');
             const avatarEl = document.getElementById('storefront-creator-avatar');
             const bannerEl = document.getElementById('storefront-banner-bg');
-            const badgeEl = document.getElementById('storefront-verified-badge');
+            const verifiedEl = document.getElementById('storefront-verified-badge');
 
             if (nameEl) nameEl.textContent = creatorProfile.name;
             if (taglineEl) taglineEl.textContent = creatorProfile.tagline;
             if (bioEl) bioEl.textContent = creatorProfile.bio;
-            if (avatarEl && creatorProfile.avatarUrl) {
+            if (avatarEl) {
                 avatarEl.src = creatorProfile.avatarUrl;
+                avatarEl.onerror = function() {
+                    this.src = `https://placehold.co/240x240/4f46e5/ffffff?text=${encodeURIComponent((creatorProfile.name || 'KD').slice(0, 2).toUpperCase())}`;
+                };
             }
             if (bannerEl) {
                 const gradientClass = BANNER_THEMES[creatorProfile.bannerTheme] || BANNER_THEMES.indigo;
                 bannerEl.className = `h-24 sm:h-28 w-full bg-gradient-to-r ${gradientClass} relative overflow-hidden transition-all duration-300`;
             }
-            if (badgeEl) {
-                badgeEl.classList.toggle('hidden', !creatorProfile.verified);
+            if (verifiedEl) {
+                verifiedEl.classList.toggle('hidden', creatorProfile.verified === false);
             }
         }
 
         function openSocialLink(event, platform) {
             event.preventDefault();
             const map = {
-                instagram: { url: creatorProfile.instagramUrl, label: 'Instagram' },
-                youtube: { url: creatorProfile.youtubeUrl, label: 'YouTube' },
-                website: { url: creatorProfile.websiteUrl, label: 'Website' }
+                instagram: creatorProfile.instagramUrl,
+                youtube: creatorProfile.youtubeUrl,
+                website: creatorProfile.websiteUrl
             };
-            const target = map[platform];
-            if (target && target.url) {
-                window.open(target.url, '_blank', 'noopener,noreferrer');
+            const url = map[platform];
+            if (url) {
+                window.open(url, '_blank', 'noopener');
             } else {
-                showToast(`Tautan ${target ? target.label : 'sosial media'} belum diatur oleh kreator.`);
+                showToast(`Tautan ${platform} belum diatur oleh kreator.`);
             }
         }
 
         function toggleHeaderSettingsModal() {
             const modal = document.getElementById('header-settings-modal');
             if (modal.classList.contains('hidden')) {
-                document.getElementById('hdr-name-input').value = creatorProfile.name;
+                document.getElementById('hdr-name-input').value = creatorProfile.name || '';
                 document.getElementById('hdr-slug-input').value = creatorProfile.slug || '';
-                document.getElementById('hdr-tagline-input').value = creatorProfile.tagline;
-                document.getElementById('hdr-bio-input').value = creatorProfile.bio;
-                document.getElementById('hdr-avatar-input').value = creatorProfile.avatarUrl;
-                document.getElementById('hdr-theme-input').value = creatorProfile.bannerTheme;
-                document.getElementById('hdr-ig-input').value = creatorProfile.instagramUrl;
-                document.getElementById('hdr-yt-input').value = creatorProfile.youtubeUrl;
-                document.getElementById('hdr-web-input').value = creatorProfile.websiteUrl;
-                document.getElementById('hdr-verified-input').checked = creatorProfile.verified;
-                document.getElementById('hdr-email-input').value = creatorProfile.email;
+                document.getElementById('hdr-tagline-input').value = creatorProfile.tagline || '';
+                document.getElementById('hdr-bio-input').value = creatorProfile.bio || '';
+                document.getElementById('hdr-avatar-input').value = creatorProfile.avatarUrl || '';
+                document.getElementById('hdr-theme-input').value = creatorProfile.bannerTheme || 'indigo';
+                document.getElementById('hdr-ig-input').value = creatorProfile.instagramUrl || '';
+                document.getElementById('hdr-yt-input').value = creatorProfile.youtubeUrl || '';
+                document.getElementById('hdr-web-input').value = creatorProfile.websiteUrl || '';
+                document.getElementById('hdr-email-input').value = creatorProfile.email || '';
                 document.getElementById('hdr-password-input').value = '';
+                document.getElementById('hdr-verified-input').checked = creatorProfile.verified !== false;
             }
             modal.classList.toggle('hidden');
             lucide.createIcons();
@@ -1676,32 +1784,43 @@ create table if not exists public.orders (
 
         async function saveHeaderSettings(event) {
             event.preventDefault();
-            creatorProfile.name = document.getElementById('hdr-name-input').value.trim() || 'Kreator Digital';
-            const cleanedSlug = sanitizeSlugValue(document.getElementById('hdr-slug-input').value);
-            if (cleanedSlug.length >= 3) {
-                creatorProfile.slug = cleanedSlug;
-            }
-            creatorProfile.tagline = document.getElementById('hdr-tagline-input').value.trim();
-            creatorProfile.bio = document.getElementById('hdr-bio-input').value.trim();
-            creatorProfile.avatarUrl = document.getElementById('hdr-avatar-input').value.trim() || creatorProfile.avatarUrl;
-            creatorProfile.bannerTheme = document.getElementById('hdr-theme-input').value;
-            creatorProfile.instagramUrl = document.getElementById('hdr-ig-input').value.trim();
-            creatorProfile.youtubeUrl = document.getElementById('hdr-yt-input').value.trim();
-            creatorProfile.websiteUrl = document.getElementById('hdr-web-input').value.trim();
-            creatorProfile.verified = document.getElementById('hdr-verified-input').checked;
-            creatorProfile.email = document.getElementById('hdr-email-input').value.trim().toLowerCase() || creatorProfile.email;
-
+            const newName = document.getElementById('hdr-name-input').value.trim();
+            const newSlug = sanitizeSlugValue(document.getElementById('hdr-slug-input').value) || creatorProfile.slug;
+            const newTagline = document.getElementById('hdr-tagline-input').value.trim();
+            const newBio = document.getElementById('hdr-bio-input').value.trim();
+            const newAvatar = document.getElementById('hdr-avatar-input').value.trim() || creatorProfile.avatarUrl;
+            const newTheme = document.getElementById('hdr-theme-input').value;
+            const newIg = document.getElementById('hdr-ig-input').value.trim();
+            const newYt = document.getElementById('hdr-yt-input').value.trim();
+            const newWeb = document.getElementById('hdr-web-input').value.trim();
+            const newEmail = document.getElementById('hdr-email-input').value.trim().toLowerCase();
             const newPwd = document.getElementById('hdr-password-input').value;
-            if (newPwd && newPwd.length >= 6) {
-                creatorProfile.password = newPwd;
-            }
+            const newVerified = document.getElementById('hdr-verified-input').checked;
+
+            creatorProfile = {
+                ...creatorProfile,
+                id: CREATOR_ID,
+                name: newName,
+                slug: newSlug,
+                tagline: newTagline,
+                bio: newBio,
+                avatarUrl: newAvatar,
+                bannerTheme: newTheme,
+                instagramUrl: newIg,
+                youtubeUrl: newYt,
+                websiteUrl: newWeb,
+                verified: newVerified,
+                email: newEmail || creatorProfile.email,
+                password: newPwd ? newPwd : creatorProfile.password
+            };
 
             const idx = registeredCreators.findIndex(c => c.id === CREATOR_ID);
             if (idx >= 0) {
                 registeredCreators[idx] = { ...creatorProfile };
             }
+            persistSavedCreators();
 
-            if (isSupabaseConnected && supabaseClient) {
+            if (supabaseClient) {
                 await supabaseClient.from('creators').upsert({
                     id: CREATOR_ID,
                     slug: creatorProfile.slug,
@@ -1720,142 +1839,10 @@ create table if not exists public.orders (
             }
 
             applyCreatorProfileToUI();
-            if (!document.getElementById('view-creator-dashboard').classList.contains('hidden')) {
-                document.getElementById('creator-share-url-text').textContent = getBuyerShareUrl();
-            }
+            const shareEl = document.getElementById('creator-share-url-text');
+            if (shareEl) shareEl.textContent = getBuyerShareUrl();
             toggleHeaderSettingsModal();
-            showToast('Perubahan header & kredensial kreator berhasil disimpan!');
-        }
-
-        function sanitizeSlugValue(raw) {
-            return String(raw || '')
-                .toLowerCase()
-                .trim()
-                .replace(/\s+/g, '-')
-                .replace(/[^a-z0-9._-]/g, '')
-                .replace(/[-_.]{2,}/g, '-')
-                .replace(/^[-_.]+|[-_.]+$/g, '');
-        }
-
-        let isSlugManuallyEdited = false;
-
-        function autoSuggestSlugFromName(nameVal) {
-            if (isSlugManuallyEdited) return;
-            const slugInput = document.getElementById('reg-creator-slug');
-            if (!slugInput) return;
-            const suggested = sanitizeSlugValue(nameVal).slice(0, 30);
-            slugInput.value = suggested;
-            updateSlugPreview(suggested);
-        }
-
-        function handleUsernameInput(inputEl) {
-            isSlugManuallyEdited = true;
-            const cleaned = String(inputEl.value || '')
-                .toLowerCase()
-                .replace(/\s+/g, '-')
-                .replace(/[^a-z0-9._-]/g, '');
-            inputEl.value = cleaned;
-            updateSlugPreview(cleaned);
-        }
-
-        function sanitizeUsernameField(inputEl) {
-            inputEl.value = String(inputEl.value || '')
-                .toLowerCase()
-                .replace(/\s+/g, '-')
-                .replace(/[^a-z0-9._-]/g, '');
-        }
-
-        function updateSlugPreview(val) {
-            const previewEl = document.getElementById('reg-slug-preview');
-            if (previewEl) {
-                previewEl.textContent = `?creator=${val || 'username'}`;
-            }
-        }
-
-        function formatRupiah(number) {
-            return 'Rp ' + Number(number || 0).toLocaleString('id-ID');
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            const msgEl = document.getElementById('toast-message');
-            msgEl.textContent = message;
-            toast.classList.remove('hidden');
-            clearTimeout(window.toastTimeout);
-            window.toastTimeout = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3200);
-        }
-
-        function getBuyerShareUrl() {
-            const baseUrl = window.location.origin + window.location.pathname;
-            const slugParam = creatorProfile.slug ? `&creator=${encodeURIComponent(creatorProfile.slug)}` : '';
-            return `${baseUrl}?mode=buyer${slugParam}`;
-        }
-
-        function copyBioLink() {
-            copyToClipboard(getBuyerShareUrl(), 'Link Pembeli berhasil disalin!');
-        }
-
-        function copyToClipboard(text, successMsg) {
-            const tempInput = document.createElement('input');
-            tempInput.value = text;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(successMsg);
-        }
-
-        function updateTopBarForRole(isCreatorView) {
-            const roleBadge = document.getElementById('header-role-badge');
-            const btnBuyer = document.getElementById('btn-switch-buyer');
-            const btnDashboard = document.getElementById('btn-back-to-dashboard');
-            const btnLogout = document.getElementById('btn-creator-logout');
-
-            if (isCreatorView && isCreatorAuthenticated) {
-                roleBadge.textContent = 'Dashboard Kreator';
-                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-600/30 text-brand-300 border border-brand-500/40';
-                btnBuyer.classList.remove('hidden');
-                btnDashboard.classList.add('hidden');
-                btnLogout.classList.remove('hidden');
-            } else if (!isCreatorView && isCreatorAuthenticated) {
-                roleBadge.textContent = 'Pratinjau Pembeli';
-                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-600/30 text-emerald-300 border border-emerald-500/40';
-                btnBuyer.classList.add('hidden');
-                btnDashboard.classList.remove('hidden');
-                btnLogout.classList.remove('hidden');
-            } else {
-                roleBadge.textContent = 'Etalase Resmi';
-                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300';
-                btnBuyer.classList.add('hidden');
-                btnDashboard.classList.add('hidden');
-                btnLogout.classList.add('hidden');
-            }
-        }
-
-        function switchView(viewId) {
-            const views = ['view-creator-dashboard', 'view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
-            views.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', id !== viewId);
-            });
-            updateTopBarForRole(viewId === 'view-creator-dashboard');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            lucide.createIcons();
-        }
-
-        function showStorefront() {
-            clearInterval(countdownInterval);
-            switchView('view-storefront');
-        }
-
-        function switchToBuyerMode() {
-            showStorefront();
-        }
-
-        function backToProductDetail() {
-            switchView('view-product-detail');
+            showToast('Profil & Header kreator berhasil diperbarui!');
         }
 
         function openCreatorAuthOrDashboard() {
@@ -1864,9 +1851,6 @@ create table if not exists public.orders (
                 return;
             }
             switchAuthTab('login');
-            document.getElementById('creator-login-email').value = '';
-            document.getElementById('creator-login-password').value = '';
-            document.getElementById('creator-login-error').classList.add('hidden');
             document.getElementById('creator-pin-modal').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -1876,39 +1860,72 @@ create table if not exists public.orders (
         }
 
         function switchAuthTab(tab) {
-            const isLogin = tab === 'login';
-            if (!isLogin) {
-                isSlugManuallyEdited = false;
-                updateSlugPreview('');
-            }
-            document.getElementById('form-creator-login').classList.toggle('hidden', !isLogin);
-            document.getElementById('form-creator-register').classList.toggle('hidden', isLogin);
+            const loginForm = document.getElementById('form-creator-login');
+            const regForm = document.getElementById('form-creator-register');
+            const tabLogin = document.getElementById('tab-auth-login');
+            const tabReg = document.getElementById('tab-auth-register');
+            const titleEl = document.getElementById('auth-modal-title');
 
-            const loginTabBtn = document.getElementById('tab-auth-login');
-            const regTabBtn = document.getElementById('tab-auth-register');
-            if (isLogin) {
-                loginTabBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
-                regTabBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
-                document.getElementById('auth-modal-title').textContent = 'Login Kredensial Kreator';
+            if (tab === 'register') {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                tabReg.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
+                tabLogin.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                if (titleEl) titleEl.textContent = 'Daftar Akun Kreator Baru';
             } else {
-                regTabBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
-                loginTabBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
-                document.getElementById('auth-modal-title').textContent = 'Daftar Akun Kreator Baru';
+                regForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                tabLogin.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
+                tabReg.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                if (titleEl) titleEl.textContent = 'Login Kredensial Kreator';
             }
-            document.getElementById('creator-login-error').classList.add('hidden');
-            document.getElementById('creator-register-error').classList.add('hidden');
         }
 
         function togglePasswordVisibility(inputId, iconId) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
             if (!input) return;
-            const isHidden = input.type === 'password';
-            input.type = isHidden ? 'text' : 'password';
-            if (icon) {
-                icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
-                lucide.createIcons();
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                if (icon) icon.setAttribute('data-lucide', 'eye');
             }
+            lucide.createIcons();
+        }
+
+        function sanitizeSlugValue(val) {
+            return (val || '')
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9.-]/g, '')
+                .replace(/^-+|-+$/g, '');
+        }
+
+        function handleUsernameInput(inputEl) {
+            const cleaned = sanitizeSlugValue(inputEl.value);
+            inputEl.value = cleaned;
+            const previewEl = document.getElementById('reg-slug-preview');
+            if (previewEl) {
+                previewEl.textContent = `?creator=${cleaned || 'username'}`;
+            }
+        }
+
+        function autoSuggestSlugFromName(nameVal) {
+            const slugInput = document.getElementById('reg-creator-slug');
+            if (!slugInput || slugInput.dataset.manualEdited === 'true') return;
+            const suggested = sanitizeSlugValue(nameVal);
+            slugInput.value = suggested;
+            const previewEl = document.getElementById('reg-slug-preview');
+            if (previewEl) {
+                previewEl.textContent = `?creator=${suggested || 'username'}`;
+            }
+        }
+
+        function sanitizeUsernameField(inputEl) {
+            inputEl.value = sanitizeSlugValue(inputEl.value);
         }
 
         async function verifyCreatorCredentials(event) {
@@ -1916,20 +1933,30 @@ create table if not exists public.orders (
             const emailInput = document.getElementById('creator-login-email').value.trim().toLowerCase();
             const pwdInput = document.getElementById('creator-login-password').value;
             const errEl = document.getElementById('creator-login-error');
+            errEl.classList.add('hidden');
 
             let matchedCreator = registeredCreators.find(
                 c => c.email.toLowerCase() === emailInput && c.password === pwdInput
             );
 
-            if (!matchedCreator && isSupabaseConnected && supabaseClient) {
-                const { data } = await supabaseClient
+            // Selalu cek ke Supabase jika client tersedia (termasuk jika user mendaftar dari perangkat lain)
+            if (!matchedCreator && supabaseClient) {
+                const { data, error } = await supabaseClient
                     .from('creators')
                     .select('*')
                     .eq('creator_email', emailInput)
                     .eq('creator_password', pwdInput)
                     .maybeSingle();
 
+                if (error) {
+                    errEl.textContent = 'Gagal memeriksa database Supabase: ' + error.message + '. Pastikan skrip supabase_schema.sql sudah dijalankan di SQL Editor Supabase.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
                 if (data) {
+                    isSupabaseConnected = true;
+                    updateSupabaseStatusUI(true);
                     matchedCreator = {
                         id: data.id,
                         slug: data.slug || 'kreator',
@@ -1945,7 +1972,13 @@ create table if not exists public.orders (
                         email: data.creator_email,
                         password: data.creator_password
                     };
-                    registeredCreators.push(matchedCreator);
+                    const existingIdx = registeredCreators.findIndex(c => c.id === matchedCreator.id);
+                    if (existingIdx >= 0) {
+                        registeredCreators[existingIdx] = matchedCreator;
+                    } else {
+                        registeredCreators.push(matchedCreator);
+                    }
+                    persistSavedCreators();
                 }
             }
 
@@ -1958,11 +1991,11 @@ create table if not exists public.orders (
                 errEl.classList.add('hidden');
                 closeCreatorPinModal();
                 applyCreatorProfileToUI();
-                if (isSupabaseConnected) await initSupabase();
+                await initSupabase();
                 showCreatorDashboard();
                 showToast(`Selamat datang kembali, ${creatorProfile.name}!`);
             } else {
-                errEl.textContent = 'Email atau password kreator tidak sesuai.';
+                errEl.textContent = 'Email atau password kreator tidak sesuai. Jika baru pertama kali, silakan daftar melalui tab "Daftar Kreator".';
                 errEl.classList.remove('hidden');
             }
         }
@@ -2007,7 +2040,7 @@ create table if not exists public.orders (
                 password
             };
 
-            if (isSupabaseConnected && supabaseClient) {
+            if (supabaseClient) {
                 const { error } = await supabaseClient.from('creators').insert({
                     id: newCreatorObj.id,
                     slug: newCreatorObj.slug,
@@ -2020,13 +2053,16 @@ create table if not exists public.orders (
                     creator_password: newCreatorObj.password
                 });
                 if (error) {
-                    errEl.textContent = 'Gagal mendaftar ke database: ' + error.message;
+                    errEl.textContent = 'Gagal mendaftar ke Supabase: ' + error.message + '. Jalankan supabase_schema.sql terlebih dahulu di SQL Editor Supabase.';
                     errEl.classList.remove('hidden');
                     return;
                 }
+                isSupabaseConnected = true;
+                updateSupabaseStatusUI(true);
             }
 
             registeredCreators.push(newCreatorObj);
+            persistSavedCreators();
             CREATOR_ID = newCreatorId;
             creatorProfile = { ...newCreatorObj };
             paymentConfig.accountName = name;
