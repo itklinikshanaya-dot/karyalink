@@ -1,1068 +1,1821 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KaryaLink.id — Satu Link untuk Semua Karya & Bisnis Digitalmu</title>
-    
-    <!-- Tailwind CSS CDN -->
+    <title>KaryaDigital.id - Etalase & Link Penjualan Produk Digital</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <!-- Supabase JS Client CDN (Siap dihubungkan ke Project Supabase Anda) -->
+    <!-- Supabase JS SDK v2 (CDN untuk Static Deployment di Vercel) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Plus Jakarta Sans', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                            900: '#064e3b',
-                        }
-                    }
-                }
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+              display: ['Outfit', 'Plus Jakarta Sans', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                200: '#c7d2fe',
+                400: '#818cf8',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                900: '#312e81',
+              }
             }
+          }
         }
+      }
     </script>
+    <style>
+        /* Custom scrollbar & smooth transitions */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-view { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased selection:bg-brand-500 selection:text-white">
+<body class="bg-[#F8FAFC] text-slate-800 antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
 
-    <!-- Toast Notification Container (Pengganti alert) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Navbar -->
-    <header class="sticky top-0 z-40 w-full bg-white/80 backdrop-blur-md border-b border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Logo -->
-            <a href="#" class="flex items-center gap-2.5 group">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-teal-600 flex items-center justify-center text-white font-display font-extrabold text-xl shadow-sm group-hover:scale-105 transition-transform">
-                    K
-                </div>
-                <span class="font-display font-extrabold text-xl tracking-tight text-slate-900">
-                    KaryaLink<span class="text-brand-600">.id</span>
+    <!-- TOP CREATOR BAR (Floating Glass Header) -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800/80 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+            <div onclick="showStorefront()" class="flex items-center gap-2 text-xs sm:text-sm text-slate-300 cursor-pointer hover:text-white transition">
+                <span class="relative flex h-2.5 w-2.5">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
-            </a>
-
-            <!-- Desktop Navigation -->
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-                <a href="#fitur" class="hover:text-brand-600 transition-colors">Fitur Unggulan</a>
-                <a href="#preview-kreator" class="hover:text-brand-600 transition-colors">Contoh Halaman</a>
-                <a href="#harga" class="hover:text-brand-600 transition-colors">Biaya & Komisi</a>
-                <button onclick="openSetupModal()" class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 transition-colors">
-                    <i data-lucide="database" class="w-4 h-4 text-brand-600"></i>
-                    <span>Status Supabase</span>
-                    <span id="supabase-indicator" class="w-2 h-2 rounded-full bg-amber-400" title="Demo Mode"></span>
-                </button>
-            </nav>
-
-            <!-- CTA / User Profile Buttons -->
-            <div id="nav-auth-guest" class="flex items-center gap-3">
-                <button onclick="openAuthModal('login')" class="hidden sm:inline-flex px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors">
-                    Masuk
-                </button>
-                <button onclick="openAuthModal('signup')" class="px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-all active:scale-95">
-                    Daftar Gratis
-                </button>
+                <span class="font-display font-bold tracking-tight text-white">KaryaDigital<span class="text-brand-400">.id</span></span>
+                <span class="hidden sm:inline text-slate-500">/</span>
+                <span class="hidden sm:inline text-slate-400 text-xs">Etalase Kreator</span>
             </div>
-
-            <div id="nav-auth-user" class="hidden items-center gap-3">
-                <span id="nav-user-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold">
-                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                    <span id="nav-user-email">Terverifikasi</span>
-                </span>
-                <button onclick="handleLogout()" class="px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl border border-rose-200 transition-colors">
-                    Keluar
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="toggleSupabaseModal()" id="btn-supabase-status" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95" title="Konfigurasi Database Supabase">
+                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline" id="supabase-status-label">Supabase: Demo</span>
+                </button>
+                <button onclick="copyBioLink()" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95">
+                    <i data-lucide="link" class="w-3.5 h-3.5 text-brand-400"></i>
+                    <span class="hidden sm:inline">Salin Link</span>
+                </button>
+                <button onclick="togglePaymentSettingsModal()" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95">
+                    <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Pembayaran</span>
+                </button>
+                <button onclick="toggleDashboardModal()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-brand-600/20 active:scale-95">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Produk Baru</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Hero Section -->
-    <section class="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28">
-        <!-- Decorative Background Blobs -->
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-full -z-10 pointer-events-none">
-            <div class="absolute top-10 left-10 w-72 h-72 bg-brand-200/40 rounded-full blur-3xl"></div>
-            <div class="absolute bottom-10 right-10 w-80 h-80 bg-teal-200/40 rounded-full blur-3xl"></div>
-        </div>
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-24">
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-                
-                <!-- Left Column: Copy & Claim Username -->
-                <div class="lg:col-span-7 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold mb-6">
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+        <!-- VIEW 1: BIO LINK STOREFRONT (HALAMAN UTAMA) -->
+        <div id="view-storefront" class="space-y-6 animate-view">
+            
+            <!-- Creator Profile Card with Cover Banner -->
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden relative">
+                <!-- Decorative Gradient Banner -->
+                <div class="h-24 sm:h-28 w-full bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 16px 16px;"></div>
+                    <div class="absolute -bottom-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-xl"></div>
+                </div>
+
+                <div class="px-5 sm:px-7 pb-6 text-center relative">
+                    <!-- Avatar overlapping banner -->
+                    <div class="relative inline-block -mt-12 sm:-mt-14">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80" 
+                             onerror="this.src='https://placehold.co/240x240/4f46e5/ffffff?text=AP'"
+                             alt="Foto Profil Kreator" 
+                             class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg mx-auto bg-white">
+                        <span class="absolute bottom-1 right-1 bg-brand-600 text-white p-1.5 rounded-full shadow-md border-2 border-white" title="Kreator Terverifikasi">
+                            <i data-lucide="badge-check" class="w-4 h-4"></i>
                         </span>
-                        Platform Monetisasi Kreator #1 Siap Vercel & Supabase
                     </div>
-
-                    <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-[1.15] mb-6">
-                        Satu Link Bio untuk <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-teal-500">Jualan Produk Digital</span> & Terima Dukungan.
-                    </h1>
-
-                    <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                        Bangun halaman bio profesional dalam 2 menit. Jual e-book, preset, kelas online, booking konsultasi, hingga terima pembayaran QRIS & Virtual Account langsung ke rekeningmu.
-                    </p>
-
-                    <!-- Interactive Claim Link Form -->
-                    <form id="claim-form" onsubmit="handleClaimUsername(event)" class="max-w-lg mx-auto lg:mx-0 mb-6">
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center bg-white p-2 rounded-2xl shadow-lg shadow-slate-200/70 border border-slate-200 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10 transition-all">
-                            <div class="flex items-center pl-3 pr-1 py-2 sm:py-0 text-slate-400 font-semibold text-sm sm:text-base select-none">
-                                karyalink.id/
-                            </div>
-                            <input 
-                                type="text" 
-                                id="username-input" 
-                                placeholder="namakamu" 
-                                required
-                                pattern="[a-zA-Z0-9_.-]+"
-                                title="Gunakan huruf, angka, titik, atau underscore"
-                                oninput="updateLivePreviewHandle(this.value)"
-                                class="flex-1 bg-transparent px-2 py-2.5 text-slate-900 font-semibold placeholder:text-slate-300 focus:outline-none text-sm sm:text-base"
-                            >
-                            <button type="submit" class="mt-2 sm:mt-0 px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95">
-                                <span>Klaim Link</span>
-                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                        <p id="username-status-msg" class="text-xs text-slate-500 mt-2.5 flex items-center justify-center lg:justify-start gap-1.5">
-                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-brand-600"></i>
-                            Gratis selamanya. Tanpa kartu kredit.
+                    
+                    <div class="mt-3 space-y-1.5">
+                        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Ardian Pratama</h1>
+                        <p class="text-xs sm:text-sm font-semibold text-brand-600">Product Designer & Digital Notion Creator</p>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed pt-0.5">
+                            Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.
                         </p>
-                    </form>
+                    </div>
 
-                    <!-- Social Proof Stats -->
-                    <div class="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 sm:gap-10 border-t border-slate-200/80">
+                    <!-- Trust Metrics Strip -->
+                    <div class="grid grid-cols-3 divide-x divide-slate-100 max-w-sm mx-auto mt-5 py-3 px-2 bg-slate-50/90 rounded-2xl border border-slate-200/60">
                         <div>
-                            <div class="font-display font-extrabold text-2xl text-slate-900">120K+</div>
-                            <div class="text-xs text-slate-500 font-medium">Kreator Aktif</div>
-                        </div>
-                        <div>
-                            <div class="font-display font-extrabold text-2xl text-slate-900">Rp 45M+</div>
-                            <div class="text-xs text-slate-500 font-medium">Transaksi Kreator</div>
+                            <span class="font-display font-extrabold text-sm sm:text-base text-slate-900 block">1.450+</span>
+                            <span class="text-[11px] text-slate-500 font-medium">Terjual</span>
                         </div>
                         <div>
-                            <div class="font-display font-extrabold text-2xl text-slate-900">QRIS & VA</div>
-                            <div class="text-xs text-slate-500 font-medium">Pencairan Instan</div>
+                            <span class="font-display font-extrabold text-sm sm:text-base text-slate-900 flex items-center justify-center gap-1">
+                                4.9 <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+                            </span>
+                            <span class="text-[11px] text-slate-500 font-medium">Rating Ulasan</span>
+                        </div>
+                        <div>
+                            <span class="font-display font-extrabold text-sm sm:text-base text-emerald-600 block">Instan</span>
+                            <span class="text-[11px] text-slate-500 font-medium">Akses File</span>
                         </div>
                     </div>
-                </div>
 
-                <!-- Right Column: Interactive Mobile Phone Mockup -->
-                <div class="lg:col-span-5 flex justify-center">
-                    <div class="relative w-full max-w-[340px] bg-slate-900 rounded-[2.75rem] p-3 shadow-2xl shadow-slate-900/20 border-4 border-slate-800">
-                        <!-- Notch -->
-                        <div class="w-28 h-5 bg-slate-900 rounded-b-2xl mx-auto absolute top-3 left-1/2 -translate-x-1/2 z-20"></div>
-                        
-                        <!-- Phone Screen -->
-                        <div class="bg-gradient-to-b from-emerald-50 via-white to-slate-50 rounded-[2.1rem] overflow-hidden h-[610px] flex flex-col relative">
-                            
-                            <!-- Top Bar inside Phone -->
-                            <div class="pt-8 px-5 pb-3 flex items-center justify-between text-xs text-slate-500">
-                                <span id="mockup-url-badge" class="px-2.5 py-1 rounded-full bg-white/90 border border-slate-200 font-medium text-slate-700 truncate max-w-[200px]">
-                                    karyalink.id/nadia.kreatif
-                                </span>
-                                <button onclick="copyMockupLink()" class="p-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700" title="Salin Link">
-                                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </div>
-
-                            <!-- Scrollable Bio Content -->
-                            <div class="px-5 pb-6 overflow-y-auto flex-1 space-y-4">
-                                <!-- Creator Profile -->
-                                <div class="text-center pt-1">
-                                    <div class="relative inline-block">
-                                        <img 
-                                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" 
-                                            onerror="this.src='https://placehold.co/100x100/10b981/ffffff?text=NK'"
-                                            alt="Avatar Kreator" 
-                                            class="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md mx-auto"
-                                        >
-                                        <span class="absolute bottom-0 right-0 bg-brand-500 text-white p-1 rounded-full border-2 border-white">
-                                            <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
-                                        </span>
-                                    </div>
-                                    <h3 id="mockup-name" class="font-display font-bold text-lg text-slate-900 mt-2.5">Nadia Putri</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">UI/UX Designer & Digital Educator ✨</p>
-                                    
-                                    <!-- Social Icons -->
-                                    <div class="flex items-center justify-center gap-2.5 mt-3">
-                                        <span class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                                            <i data-lucide="instagram" class="w-4 h-4"></i>
-                                        </span>
-                                        <span class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                                            <i data-lucide="youtube" class="w-4 h-4"></i>
-                                        </span>
-                                        <span class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                                            <i data-lucide="globe" class="w-4 h-4"></i>
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <!-- Featured Digital Product Card -->
-                                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm hover:border-brand-400 transition-all cursor-pointer" onclick="showToast('Simulasi Checkout: E-Book Panduan UI/UX (Rp 99.000)', 'success')">
-                                    <div class="flex gap-3 items-center">
-                                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-brand-500 to-teal-600 flex items-center justify-center text-white shrink-0">
-                                            <i data-lucide="book-open" class="w-6 h-6"></i>
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 rounded-md mb-1">Terlaris</span>
-                                            <h4 class="font-bold text-xs text-slate-900 truncate">E-Book: Mastering Figma 2026</h4>
-                                            <p class="text-xs font-extrabold text-brand-600 mt-0.5">Rp 99.000</p>
-                                        </div>
-                                    </div>
-                                    <div class="mt-3 w-full py-2 bg-slate-900 text-white text-center text-xs font-semibold rounded-xl">
-                                        Beli Sekarang (Akses Instan)
-                                    </div>
-                                </div>
-
-                                <!-- Standard Links -->
-                                <div class="space-y-2.5">
-                                    <button onclick="showToast('Membuka jadwal konsultasi 1-on-1...', 'info')" class="w-full p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-left transition-all shadow-2xs">
-                                        <div class="flex items-center gap-2.5">
-                                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                                                <i data-lucide="video" class="w-4 h-4"></i>
-                                            </div>
-                                            <div>
-                                                <div class="text-xs font-bold text-slate-800">1-on-1 Portfolio Review</div>
-                                                <div class="text-[11px] text-slate-500">Sesi Zoom 45 Menit</div>
-                                            </div>
-                                        </div>
-                                        <span class="text-xs font-bold text-slate-700">Rp 150rb</span>
-                                    </button>
-
-                                    <button onclick="showToast('Membuka halaman traktir kopi...', 'info')" class="w-full p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-left transition-all shadow-2xs">
-                                        <div class="flex items-center gap-2.5">
-                                            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                                                <i data-lucide="heart" class="w-4 h-4"></i>
-                                            </div>
-                                            <div>
-                                                <div class="text-xs font-bold text-slate-800">Traktir Kopi Susu ☕</div>
-                                                <div class="text-[11px] text-slate-500">Dukung karya gratisku</div>
-                                            </div>
-                                        </div>
-                                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Powered by Footer -->
-                            <div class="py-2.5 text-center bg-white border-t border-slate-100">
-                                <span class="text-[11px] font-semibold text-slate-400">Dibuat dengan <span class="text-brand-600 font-bold">KaryaLink.id</span></span>
-                            </div>
-                        </div>
+                    <!-- Social Links -->
+                    <div class="flex items-center justify-center gap-2.5 mt-4">
+                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka Instagram @ardian.design')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                            <i data-lucide="instagram" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka YouTube KaryaDigital')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                            <i data-lucide="youtube" class="w-4 h-4"></i>
+                        </a>
+                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka Portofolio Web')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                            <i data-lucide="globe" class="w-4 h-4"></i>
+                        </a>
                     </div>
                 </div>
+            </section>
 
-            </div>
-        </div>
-    </section>
-
-    <!-- Features Grid Section -->
-    <section id="fitur" class="py-20 bg-white border-y border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mb-4">
-                    Lebih dari Sekadar Link Bio Biasa
-                </h2>
-                <p class="text-slate-600 text-base sm:text-lg">
-                    Semua alat yang dibutuhkan kreator, freelancer, dan UMKM Indonesia untuk mengubah audiens menjadi pelanggan setia.
-                </p>
-            </div>
-
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-                <!-- Feature 1 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center mb-5">
-                        <i data-lucide="shopping-bag" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Jual Produk Digital Otomatis</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Upload file PDF, preset, template Notion, atau link akses video. Pembeli otomatis menerima file via email segera setelah pembayaran lunas.
-                    </p>
+            <!-- Search & Category Filter Bar -->
+            <div class="space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="product-search-input" oninput="handleSearch(this.value)" placeholder="Cari template Notion, e-book, atau aset UI..." 
+                           class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200/90 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 shadow-sm transition">
                 </div>
 
-                <!-- Feature 2 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center mb-5">
-                        <i data-lucide="qr-code" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Pembayaran Lokal Lengkap</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Terima pembayaran via QRIS, GoPay, OVO, DANA, ShopeePay, dan Virtual Account bank lokal tanpa perlu konfirmasi bukti transfer manual.
-                    </p>
-                </div>
-
-                <!-- Feature 3 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mb-5">
-                        <i data-lucide="calendar-check" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Booking Jadwal & Webinar</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Atur ketersediaan waktu konsultasi 1-on-1 atau jual tiket kelas live dengan integrasi otomatis ke Google Calendar dan Zoom.
-                    </p>
-                </div>
-
-                <!-- Feature 4 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-5">
-                        <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Analitik & Pixel Tracking</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Pantau jumlah klik, konversi penjualan, dan pasang Meta Pixel atau TikTok Pixel untuk optimasi iklan berbayar kamu.
-                    </p>
-                </div>
-
-                <!-- Feature 5 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mb-5">
-                        <i data-lucide="palette" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Kustomisasi Tema Tanpa Coding</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Pilih puluhan tema siap pakai, atur warna brand, font, hingga gunakan custom domain milikmu sendiri agar terlihat makin profesional.
-                    </p>
-                </div>
-
-                <!-- Feature 6 -->
-                <div class="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition-all">
-                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center mb-5">
-                        <i data-lucide="zap" class="w-6 h-6"></i>
-                    </div>
-                    <h3 class="font-display font-bold text-xl text-slate-900 mb-2.5">Siap Skala Besar (Vercel + Supabase)</h3>
-                    <p class="text-slate-600 text-sm leading-relaxed">
-                        Arsitektur ringan dan super cepat dengan autentikasi aman, database PostgreSQL real-time, serta edge caching global.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Live Creator Showcase (Supabase Data Ready) -->
-    <section id="preview-kreator" class="py-20 bg-slate-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-                <div>
-                    <span class="text-brand-600 font-bold text-sm uppercase tracking-wider">Inspirasi Halaman</span>
-                    <h2 class="font-display font-extrabold text-3xl text-slate-900 mt-1">Dipakai oleh Berbagai Kreator</h2>
-                </div>
-                <button onclick="openSetupModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors self-start md:self-auto">
-                    <i data-lucide="code-2" class="w-4 h-4 text-brand-600"></i>
-                    <span>Lihat Skema SQL Supabase</span>
-                </button>
-            </div>
-
-            <div id="creators-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Cards will be populated by JS (from Supabase if connected, or default showcase data) -->
-            </div>
-        </div>
-    </section>
-
-    <!-- Pricing Section -->
-    <section id="harga" class="py-20 bg-white border-t border-slate-200/80">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-14">
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mb-4">Mulai Gratis, Upgrade Kapan Saja</h2>
-                <p class="text-slate-600">Tidak ada biaya tersembunyi. Fokus berkarya dan biarkan sistem kami mengurus transaksinya.</p>
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-8 items-stretch">
-                <!-- Starter Plan -->
-                <div class="p-8 rounded-3xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between mb-4">
-                            <span class="font-display font-bold text-xl text-slate-900">Starter</span>
-                            <span class="px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-xs font-semibold">Selamanya Gratis</span>
-                        </div>
-                        <div class="mb-6">
-                            <span class="font-display font-extrabold text-4xl text-slate-900">Rp 0</span>
-                            <span class="text-slate-500 text-sm">/bulan</span>
-                        </div>
-                        <ul class="space-y-3.5 text-sm text-slate-600 mb-8">
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                                <span>Unlimited Tautan & Tombol Sosial Media</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                                <span>Jual Produk Digital & Terima Tip/Dukungan</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                                <span>Analitik Pengunjung Dasar</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                                <span>Biaya transaksi 5% per penjualan sukses</span>
-                            </li>
-                        </ul>
-                    </div>
-                    <button onclick="openAuthModal('signup')" class="w-full py-3.5 px-6 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 font-semibold text-sm transition-colors">
-                        Buat Akun Gratis
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-filters">
+                    <button onclick="filterProducts('Semua')" data-cat="Semua" class="cat-btn active px-4 py-2 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
+                        Semua Produk
                     </button>
-                </div>
-
-                <!-- Pro Plan -->
-                <div class="p-8 rounded-3xl bg-slate-900 text-white border border-slate-800 shadow-xl flex flex-col justify-between relative overflow-hidden">
-                    <div class="absolute top-0 right-0 px-4 py-1.5 bg-brand-500 text-white text-xs font-bold rounded-bl-2xl">
-                        PALING POPULER
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-4">
-                            <span class="font-display font-bold text-xl">Creator Pro</span>
-                        </div>
-                        <div class="mb-6">
-                            <span class="font-display font-extrabold text-4xl">Rp 79.000</span>
-                            <span class="text-slate-400 text-sm">/bulan</span>
-                        </div>
-                        <ul class="space-y-3.5 text-sm text-slate-300 mb-8">
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-400 shrink-0"></i>
-                                <span>Semua fitur paket Starter</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-400 shrink-0"></i>
-                                <span>Biaya transaksi lebih rendah (hanya 2%)</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-400 shrink-0"></i>
-                                <span>Custom Domain (namakamu.com)</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-400 shrink-0"></i>
-                                <span>Integrasi Meta Pixel, Google Analytics & Webhook</span>
-                            </li>
-                            <li class="flex items-center gap-2.5">
-                                <i data-lucide="check" class="w-4 h-4 text-brand-400 shrink-0"></i>
-                                <span>Hapus watermark KaryaLink.id</span>
-                            </li>
-                        </ul>
-                    </div>
-                    <button onclick="openAuthModal('signup')" class="w-full py-3.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm transition-colors shadow-lg shadow-brand-600/20">
-                        Coba Creator Pro 14 Hari
+                    <button onclick="filterProducts('Template Notion')" data-cat="Template Notion" class="cat-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">
+                        Template Notion
+                    </button>
+                    <button onclick="filterProducts('E-Book')" data-cat="E-Book" class="cat-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">
+                        E-Book & Panduan
+                    </button>
+                    <button onclick="filterProducts('Aset Desain')" data-cat="Aset Desain" class="cat-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">
+                        Aset Desain & UI
                     </button>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <!-- Footer -->
-    <footer class="bg-slate-950 text-slate-400 py-12 border-t border-slate-900">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-display font-bold">
-                    K
-                </div>
-                <span class="font-display font-bold text-lg text-white">KaryaLink.id</span>
-            </div>
-            <p class="text-xs text-center sm:text-left">
-                &copy; 2026 KaryaLink.id. Dioptimalkan untuk deployment Vercel & backend Supabase.
-            </p>
-            <div class="flex items-center gap-5 text-xs font-medium">
-                <button onclick="openSetupModal()" class="hover:text-white transition-colors">Konfigurasi Supabase</button>
-                <a href="#fitur" class="hover:text-white transition-colors">Fitur</a>
-                <a href="#harga" class="hover:text-white transition-colors">Harga</a>
-            </div>
+            <!-- Product Grid -->
+            <section id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                <!-- Cards injected by JS -->
+            </section>
         </div>
-    </footer>
 
-    <!-- MODAL 1: Auth / Claim Username Modal (Terintegrasi Supabase Auth & Table) -->
-    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative animate-fade-in">
-            <button onclick="closeAuthModal()" class="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                <i data-lucide="x" class="w-5 h-5"></i>
+        <!-- VIEW 2: HALAMAN DESKRIPSI DETAIL PRODUK -->
+        <div id="view-product-detail" class="hidden space-y-5 animate-view">
+            <!-- Back Button -->
+            <button onclick="showStorefront()" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm transition active:scale-95">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Etalase</span>
             </button>
 
-            <div class="mb-6">
-                <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center mb-3">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i>
-                </div>
-                <h3 id="auth-modal-title" class="font-display font-extrabold text-2xl text-slate-900">Klaim Link Kreator Kamu</h3>
-                <p id="auth-modal-subtitle" class="text-sm text-slate-500 mt-1">Daftar sekarang dan mulai monetisasi audiensmu.</p>
-            </div>
-
-            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
-                <div id="username-field-group">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Username Link</label>
-                    <div class="flex items-center rounded-xl border border-slate-300 bg-slate-50 px-3 focus-within:border-brand-500 focus-within:bg-white">
-                        <span class="text-sm font-medium text-slate-400">karyalink.id/</span>
-                        <input type="text" id="modal-username" placeholder="namakamu" class="w-full py-2.5 px-1 bg-transparent text-sm font-semibold text-slate-900 focus:outline-none">
+            <!-- Product Detail Card -->
+            <article class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200/80">
+                <!-- Product Hero Image -->
+                <div class="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden">
+                    <img id="detail-image" src="" alt="Preview Produk" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent"></div>
+                    <div class="absolute top-3.5 left-3.5 flex items-center gap-2">
+                        <span id="detail-category" class="px-3 py-1 rounded-full text-xs font-bold bg-white/95 backdrop-blur-md text-slate-900 shadow-sm">
+                            Kategori
+                        </span>
+                        <span id="detail-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white shadow-sm">
+                            Terlaris
+                        </span>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Email</label>
-                    <input type="email" id="modal-email" required placeholder="kreator@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500">
-                </div>
+                <!-- Product Body Content -->
+                <div class="p-5 sm:p-8 space-y-6">
+                    <!-- Title & Meta -->
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1 text-amber-600 font-bold bg-amber-50 border border-amber-200/60 px-2.5 py-0.5 rounded-lg">
+                                <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+                                <span id="detail-rating">4.9</span>
+                            </span>
+                            <span>•</span>
+                            <span id="detail-sales" class="font-medium text-slate-600">420+ terjual</span>
+                            <span>•</span>
+                            <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-lg">
+                                <i data-lucide="zap" class="w-3.5 h-3.5"></i> Akses Instan
+                            </span>
+                        </div>
+                        
+                        <h2 id="detail-title" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                            Judul Produk Digital
+                        </h2>
 
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Password</label>
-                    <input type="password" id="modal-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-500">
-                </div>
+                        <!-- Price Block -->
+                        <div class="flex items-baseline gap-3 pt-1">
+                            <span id="detail-price" class="font-display text-2xl sm:text-3xl font-extrabold text-brand-600">Rp 99.000</span>
+                            <span id="detail-original-price" class="text-sm text-slate-400 line-through font-medium">Rp 199.000</span>
+                            <span id="detail-discount-tag" class="text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200/60 px-2.5 py-0.5 rounded-md">Hemat 50%</span>
+                        </div>
+                    </div>
 
-                <button type="submit" id="auth-submit-btn" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-md transition-all">
-                    Buat Halaman Sekarang
+                    <hr class="border-slate-100">
+
+                    <!-- Full Description -->
+                    <div class="space-y-3">
+                        <h3 class="font-display font-bold text-base text-slate-900">Deskripsi Lengkap Produk</h3>
+                        <p id="detail-description" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                            Deskripsi lengkap produk...
+                        </p>
+                    </div>
+
+                    <!-- What You Get (Checklist) -->
+                    <div class="bg-gradient-to-br from-slate-50 to-indigo-50/30 rounded-2xl p-5 border border-slate-200/80 space-y-3">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+                            <i data-lucide="package-check" class="w-5 h-5 text-brand-600"></i>
+                            <span>Yang Akan Anda Dapatkan:</span>
+                        </h3>
+                        <ul id="detail-features" class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                            <!-- Feature list items injected by JS -->
+                        </ul>
+                    </div>
+
+                    <!-- File Specifications -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+                            <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Format File</span>
+                            <span id="detail-format" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 block">Link Notion + PDF</span>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+                            <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Ukuran File</span>
+                            <span id="detail-size" class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 block">24.5 MB</span>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 col-span-2 sm:col-span-1">
+                            <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Lisensi</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 block">Personal & Komersial</span>
+                        </div>
+                    </div>
+
+                    <!-- Buyer Testimonials -->
+                    <div class="space-y-3">
+                        <h3 class="font-display font-bold text-base text-slate-900">Ulasan Pembeli Terverifikasi</h3>
+                        <div id="detail-reviews" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Reviews injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- CTA Action Button (Desktop Inline) -->
+                    <div class="pt-2 hidden sm:block">
+                        <button onclick="openCheckout()" class="w-full py-4 px-6 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2 text-base">
+                            <span>Beli Sekarang & Akses Instan</span>
+                            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Sticky Mobile Checkout Bar -->
+            <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+                <div>
+                    <span class="text-[11px] text-slate-500 block">Total Harga</span>
+                    <span id="mobile-sticky-price" class="font-display text-lg font-extrabold text-brand-600">Rp 99.000</span>
+                </div>
+                <button onclick="openCheckout()" class="flex-1 max-w-[210px] py-3 px-4 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold rounded-xl shadow-md shadow-brand-600/25 transition flex items-center justify-center gap-1.5 text-sm">
+                    <span>Beli Sekarang</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </button>
+            </div>
+        </div>
+
+        <!-- VIEW 3: HALAMAN DETAIL PEMBAYARAN & CHECKOUT -->
+        <div id="view-checkout" class="hidden space-y-5 animate-view">
+            <button onclick="backToProductDetail()" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm transition active:scale-95">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Kembali ke Detail Produk</span>
+            </button>
+
+            <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
+                <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">Detail Pembayaran</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Tautan unduhan produk akan dikirimkan otomatis setelah pembayaran terkonfirmasi.</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <!-- Order Summary Box -->
+                <div class="bg-slate-50/90 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-4">
+                    <div class="flex items-center gap-3.5">
+                        <img id="checkout-thumb" src="" alt="Thumbnail" class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <span id="checkout-cat" class="text-[11px] font-bold text-brand-600 uppercase tracking-wide">Kategori</span>
+                            <h3 id="checkout-title" class="font-display font-bold text-sm sm:text-base text-slate-900 truncate">Nama Produk</h3>
+                            <p id="checkout-price-unit" class="text-xs sm:text-sm font-semibold text-slate-600 mt-0.5">Rp 99.000</p>
+                        </div>
+                    </div>
+
+                    <!-- Promo Code Input -->
+                    <div class="pt-2 border-t border-slate-200/80">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Punya Kode Promo? <span class="text-slate-400 font-normal">(Coba: DISKON10)</span></label>
+                        <div class="flex gap-2">
+                            <input type="text" id="promo-code-input" placeholder="Masukkan kode promo" class="flex-1 px-3.5 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 uppercase font-medium">
+                            <button type="button" onclick="applyPromoCode()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition active:scale-95">
+                                Terapkan
+                            </button>
+                        </div>
+                        <p id="promo-feedback" class="text-xs mt-1.5 hidden"></p>
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="pt-3 border-t border-slate-200/80 space-y-2 text-xs sm:text-sm">
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal Produk</span>
+                            <span id="summary-subtotal" class="font-medium">Rp 99.000</span>
+                        </div>
+                        <div id="summary-discount-row" class="hidden flex justify-between text-emerald-600 font-medium">
+                            <span>Diskon Kode Promo (10%)</span>
+                            <span id="summary-discount">- Rp 9.900</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Biaya Layanan Pembayaran</span>
+                            <span id="summary-fee" class="font-medium">Rp 1.500</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-2.5 border-t border-slate-200 font-display font-extrabold text-base sm:text-lg text-slate-900">
+                            <span>Total Pembayaran</span>
+                            <span id="summary-total" class="text-brand-600">Rp 100.500</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buyer Information Form -->
+                <form id="checkout-form" onsubmit="processPayment(event)" class="space-y-5">
+                    <div class="space-y-4">
+                        <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">1</span>
+                            <span>Informasi Penerima Akses</span>
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                                <input type="text" id="buyer-name" required placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp *</label>
+                                <input type="tel" id="buyer-phone" required placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Email (Untuk Pengiriman File) *</label>
+                            <input type="email" id="buyer-email" required placeholder="nama@email.com" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Payment Method Selection -->
+                    <div class="space-y-3">
+                        <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">2</span>
+                            <span>Pilih Metode Pembayaran</span>
+                        </h3>
+
+                        <div class="space-y-2.5" id="payment-methods-list">
+                            <!-- Metode pembayaran akan dirender otomatis berdasarkan Setting Pembayaran -->
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 px-6 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2 text-base">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lanjutkan ke Pembayaran</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW 4: INSTRUKSI PEMBAYARAN & INVOICE AKTIF -->
+        <div id="view-payment-invoice" class="hidden space-y-6 animate-view">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center space-y-6">
+                
+                <!-- Status Header -->
+                <div id="invoice-pending-header" class="space-y-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        Menunggu Pembayaran
+                    </span>
+                    <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900">Selesaikan Pembayaran Anda</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        ID Invoice: <strong id="invoice-id" class="text-slate-800 font-mono">INV-2026-8841</strong> • Batas waktu: <span id="payment-countdown" class="font-mono font-bold text-rose-600">14:59</span>
+                    </p>
+                </div>
+
+                <!-- Total Amount Box -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 max-w-md mx-auto">
+                    <span class="text-xs text-slate-500 block">Total yang harus dibayar</span>
+                    <div class="flex items-center justify-center gap-2 mt-1">
+                        <strong id="invoice-total-amount" class="font-display text-2xl sm:text-3xl font-extrabold text-brand-600">Rp 100.500</strong>
+                        <button onclick="copyNominal()" class="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-white transition" title="Salin Nominal">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <span id="invoice-method-badge" class="inline-block mt-2 text-xs font-semibold text-slate-600 bg-white px-3 py-1 rounded-lg border border-slate-200">
+                        Metode: QRIS Instan
+                    </span>
+                </div>
+
+                <!-- Dynamic Payment Instruction Area (QRIS vs VA) -->
+                <div id="instruction-qris" class="space-y-4 max-w-sm mx-auto">
+                    <div class="p-5 bg-white border-2 border-slate-200 rounded-3xl shadow-inner inline-block">
+                        <!-- Generated Clean SVG QR Code -->
+                        <svg class="w-48 h-48 mx-auto text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+                            <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="17" y="17" width="11" height="11" rx="1"/>
+                            <rect x="65" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="72" y="17" width="11" height="11" rx="1"/>
+                            <rect x="10" y="65" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+                            <rect x="17" y="72" width="11" height="11" rx="1"/>
+                            <rect x="42" y="12" width="6" height="6"/><rect x="52" y="12" width="6" height="14"/>
+                            <rect x="42" y="26" width="6" height="12"/><rect x="12" y="42" width="14" height="6"/>
+                            <rect x="32" y="42" width="16" height="6"/><rect x="54" y="42" width="12" height="6"/>
+                            <rect x="72" y="42" width="16" height="6"/><rect x="44" y="54" width="12" height="12" rx="2"/>
+                            <rect x="62" y="54" width="8" height="16"/><rect x="76" y="54" width="12" height="8"/>
+                            <rect x="42" y="72" width="14" height="6"/><rect x="62" y="76" width="12" height="12"/>
+                            <rect x="80" y="70" width="8" height="18"/><rect x="42" y="84" width="14" height="6"/>
+                        </svg>
+                        <p id="qris-merchant-display" class="text-xs font-extrabold text-slate-800 mt-2">KARYADIGITAL STORE</p>
+                        <p id="qris-nmid-display" class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">NMID: ID1026884920192</p>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Scan kode QR di atas menggunakan aplikasi <strong>GoPay, OVO, DANA, ShopeePay, atau Mobile Banking</strong> pilihan Anda.
+                    </p>
+                </div>
+
+                <div id="instruction-va" class="hidden space-y-4 max-w-md mx-auto">
+                    <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl text-left space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span id="va-label-title" class="text-xs font-medium text-slate-500">Nomor Virtual Account / Rekening</span>
+                            <span id="va-account-holder" class="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">a.n. Ardian Pratama</span>
+                        </div>
+                        <div class="flex items-center justify-between bg-white p-3.5 rounded-xl border border-slate-200">
+                            <span id="va-number-display" class="font-mono text-lg sm:text-xl font-extrabold text-slate-900 tracking-wider">88010812994021</span>
+                            <button onclick="copyVANumber()" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Salin</span>
+                            </button>
+                        </div>
+                        <ul class="text-xs text-slate-600 space-y-1.5 pt-1 list-disc list-inside">
+                            <li>Buka aplikasi Mobile Banking, E-Wallet, atau ATM Anda.</li>
+                            <li>Pilih menu <strong>Transfer</strong> sesuai tujuan di atas.</li>
+                            <li>Masukkan nomor tujuan dan pastikan nominal sesuai hingga digit terakhir.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Payment Action Buttons -->
+                <div id="pending-actions-box" class="max-w-md mx-auto space-y-3 pt-2">
+                    <button onclick="simulatePaymentSuccess()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        <span>Simulasikan Pembayaran Berhasil</span>
+                    </button>
+                    <button onclick="showStorefront()" class="w-full py-2.5 px-4 text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+                        Batalkan & Kembali ke Halaman Utama
+                    </button>
+                </div>
+
+                <!-- SUCCESS & INSTANT DOWNLOAD ACCESS (Hidden until paid) -->
+                <div id="payment-success-box" class="hidden max-w-md mx-auto bg-emerald-50 border border-emerald-200 rounded-3xl p-6 space-y-4 text-center animate-view">
+                    <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                        <i data-lucide="party-popper" class="w-7 h-7"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-display text-xl font-extrabold text-emerald-950">Pembayaran Berhasil!</h3>
+                        <p class="text-xs sm:text-sm text-emerald-800">
+                            Salinan akses & bukti pembayaran juga telah dikirim ke <strong id="paid-buyer-email">pembeli@email.com</strong>.
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-200/80 text-left space-y-3">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">File Siap Diunduh</span>
+                        <p id="paid-product-name" class="font-display font-bold text-sm text-slate-900">Ultimate Notion Freelance OS 2026</p>
+                        <button onclick="triggerProductDownload()" class="w-full py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2 text-sm">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Akses & Unduh Produk Sekarang</span>
+                        </button>
+                    </div>
+
+                    <button onclick="showStorefront()" class="text-xs font-bold text-emerald-700 hover:underline pt-1">
+                        ← Kembali ke Etalase Produk
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-200/80 bg-white py-6 text-center text-xs text-slate-400">
+        <p>© 2026 <strong class="text-slate-600">KaryaDigital.id</strong> • Platform Bio Link & Jualan Produk Digital Instan</p>
+    </footer>
+
+    <!-- MODAL: KONFIGURASI SUPABASE & PANDUAN DEPLOY VERCEL -->
+    <div id="supabase-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="database" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Koneksi Supabase & Deploy Vercel</h3>
+                        <p class="text-xs text-slate-500">Hubungkan database cloud gratis agar produk, pesanan & setting tersimpan permanen.</p>
+                    </div>
+                </div>
+                <button onclick="toggleSupabaseModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form Kredensial Supabase -->
+            <form onsubmit="saveSupabaseCredentials(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">1. Kredensial Project Supabase</span>
+                    <span id="modal-db-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Mode Lokal / Demo</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Project URL (SUPABASE_URL)</label>
+                        <input type="url" id="sb-url-input" placeholder="https://xyzcompany.supabase.co"
+                               class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Anon Public Key (SUPABASE_ANON_KEY)</label>
+                        <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                               class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button type="button" onclick="disconnectSupabase()" class="text-xs font-semibold text-rose-600 hover:underline">
+                        Putuskan / Reset ke Mode Demo
+                    </button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+                        <span>Hubungkan & Sinkronkan Data</span>
+                    </button>
+                </div>
             </form>
 
-            <div class="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
-                <span id="auth-switch-text">Sudah punya akun?</span>
-                <button type="button" onclick="toggleAuthMode()" id="auth-switch-btn" class="font-bold text-brand-600 hover:underline ml-1">Masuk di sini</button>
+            <!-- SQL Schema Setup untuk Supabase -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">2. Jalankan SQL Ini di Supabase SQL Editor</span>
+                    <button type="button" onclick="copySupabaseSQL()" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin SQL</span>
+                    </button>
+                </div>
+                <pre id="supabase-sql-code" class="bg-slate-900 text-slate-200 p-3.5 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed max-h-44">-- Jalankan sekali di SQL Editor Supabase Anda
+create table if not exists products (
+  id text primary key,
+  title text not null,
+  category text not null,
+  badge text,
+  price integer not null,
+  original_price integer,
+  rating numeric default 5.0,
+  sales integer default 0,
+  image text,
+  short_desc text,
+  description text,
+  features jsonb default '[]'::jsonb,
+  format text,
+  size text,
+  reviews jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+
+create table if not exists payment_settings (
+  id text primary key default 'default',
+  config jsonb not null,
+  updated_at timestamptz default now()
+);
+
+create table if not exists orders (
+  invoice_id text primary key,
+  product_id text,
+  product_title text,
+  buyer_name text,
+  buyer_phone text,
+  buyer_email text,
+  payment_method text,
+  total_amount integer,
+  status text default 'PENDING',
+  created_at timestamptz default now()
+);
+
+-- Aktifkan akses publik (RLS Policy untuk aplikasi klien)
+alter table products enable row level security;
+alter table payment_settings enable row level security;
+alter table orders enable row level security;
+
+create policy "Public access products" on products for all using (true) with check (true);
+create policy "Public access settings" on payment_settings for all using (true) with check (true);
+create policy "Public access orders" on orders for all using (true) with check (true);</pre>
+            </div>
+
+            <!-- Panduan Singkat Upload ke Vercel -->
+            <div class="bg-brand-50/70 border border-brand-200/70 rounded-2xl p-4 space-y-1.5 text-xs text-slate-700">
+                <p class="font-bold text-brand-900 flex items-center gap-1.5">
+                    <i data-lucide="rocket" class="w-4 h-4 text-brand-600"></i>
+                    <span>Cara Upload ke Vercel (Gratis):</span>
+                </p>
+                <ol class="list-decimal list-inside space-y-1 text-slate-600">
+                    <li>Simpan file ini dengan nama <code class="bg-white px-1.5 py-0.5 rounded border font-mono text-slate-800">index.html</code> ke dalam satu folder (atau push ke GitHub).</li>
+                    <li>Buka <strong>vercel.com</strong> → klik <strong>Add New Project</strong> → import repo GitHub atau drag-and-drop folder via Vercel CLI (<code class="font-mono">npx vercel</code>).</li>
+                    <li>Untuk deployment permanen tanpa input manual di browser, Anda juga bisa mengisi konstanta <code class="font-mono">DEFAULT_SUPABASE_URL</code> & <code class="font-mono">DEFAULT_SUPABASE_ANON_KEY</code> langsung di bagian atas tag <code class="font-mono">&lt;script&gt;</code> file ini.</li>
+                </ol>
             </div>
         </div>
     </div>
 
-    <!-- MODAL 2: Panduan & Konfigurasi Supabase + Vercel -->
-    <div id="setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto">
-            <button onclick="closeSetupModal()" class="absolute top-5 right-5 p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <i data-lucide="database" class="w-5 h-5"></i>
+    <!-- MODAL: TAMBAH PRODUK DIGITAL BARU -->
+    <div id="dashboard-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="package-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Tambah Produk Digital</h3>
+                        <p class="text-xs text-slate-500">Produk baru akan langsung muncul di etalase bio link Anda.</p>
+                    </div>
                 </div>
-                <div>
-                    <h3 class="font-display font-extrabold text-xl text-slate-900">Koneksi Supabase & Fix Redirect Email</h3>
-                    <p class="text-xs text-slate-500">Hubungkan URL & Anon Key Supabase serta atur Redirect URL Vercel</p>
-                </div>
+                <button onclick="toggleDashboardModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
 
-            <!-- Alert Fix localhost:3000 -->
-            <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
-                <p class="font-bold flex items-center gap-1.5 text-amber-950">
-                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                    <span>Cara Mengatasi Error Verifikasi Email (localhost:3000):</span>
-                </p>
-                <ol class="list-decimal pl-5 space-y-1">
-                    <li>Buka <strong>Supabase Dashboard</strong> &rarr; <strong>Authentication</strong> &rarr; <strong>URL Configuration</strong>.</li>
-                    <li>Ubah <strong>Site URL</strong> dari <code class="bg-amber-100 px-1 rounded">http://localhost:3000</code> menjadi domain Vercel Anda (contoh: <code id="current-origin-display" class="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">https://nama-project.vercel.app</code>).</li>
-                    <li>Tambahkan juga URL tersebut ke dalam daftar <strong>Redirect URLs</strong> lalu klik <strong>Save</strong>.</li>
-                </ol>
-            </div>
+            <form id="add-product-form" onsubmit="handleAddProduct(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Produk *</label>
+                    <input type="text" id="new-prod-title" required placeholder="Contoh: Template Keuangan Pribadi Notion"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
 
-            <!-- Form Input Kredensial Supabase (Disimpan di LocalStorage untuk uji coba cepat) -->
-            <form onsubmit="saveSupabaseConfig(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 mb-6">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">SUPABASE_URL</label>
-                    <input type="url" id="sb-url-input" placeholder="https://xyzcompany.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori *</label>
+                        <select id="new-prod-cat" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Template Notion">Template Notion</option>
+                            <option value="E-Book">E-Book</option>
+                            <option value="Aset Desain">Aset Desain</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Badge Label</label>
+                        <input type="text" id="new-prod-badge" value="Baru" placeholder="Terlaris / Promo"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">SUPABASE_ANON_KEY</label>
-                    <input type="text" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Jual (Rp) *</label>
+                        <input type="number" id="new-prod-price" required min="1000" placeholder="79000"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Coret / Asli (Rp)</label>
+                        <input type="number" id="new-prod-original" min="1000" placeholder="149000"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">
-                        Simpan & Hubungkan
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ringkasan Singkat *</label>
+                    <input type="text" id="new-prod-short" required placeholder="Deskripsi singkat 1 kalimat untuk kartu produk..."
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Lengkap *</label>
+                    <textarea id="new-prod-desc" rows="3" required placeholder="Jelaskan manfaat, isi materi, dan cara penggunaan produk..."
+                              class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Poin Yang Didapat (Pisahkan dengan koma)</label>
+                    <input type="text" id="new-prod-features" value="Akses file selamanya, Panduan penggunaan lengkap, Gratis update berkala"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="toggleDashboardModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Batal
                     </button>
-                    <button type="button" onclick="resetSupabaseConfig()" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl">
-                        Reset ke Mode Demo
+                    <button type="submit" class="px-5 py-2.5 text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition">
+                        Simpan & Publikasikan
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
 
-            <!-- SQL Schema Snippet untuk Supabase SQL Editor -->
-            <div>
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Jalankan SQL ini di Supabase SQL Editor:</span>
-                    <button onclick="copySqlSnippet()" class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin SQL
+    <!-- MODAL: PENGATURAN PEMBAYARAN (PAYMENT SETTINGS) -->
+    <div id="payment-settings-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Pengaturan Pembayaran</h3>
+                        <p class="text-xs text-slate-500">Atur rekening penerima, QRIS, biaya layanan & metode aktif.</p>
+                    </div>
+                </div>
+                <button onclick="togglePaymentSettingsModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="payment-settings-form" onsubmit="savePaymentSettings(event)" class="space-y-5">
+                
+                <!-- Mode Penerimaan Dana -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">1. Mode Pemrosesan Pembayaran</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label class="flex items-start gap-2.5 p-3 bg-white rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="gateway_mode" value="manual" checked onchange="toggleGatewayApiInput()" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Transfer Langsung (0% Potongan)</span>
+                                <span class="text-[11px] text-slate-500">Dana masuk langsung ke rekening/QRIS Anda.</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 bg-white rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="gateway_mode" value="gateway" onchange="toggleGatewayApiInput()" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="text-xs font-bold text-slate-900 block">Payment Gateway Otomatis</span>
+                                <span class="text-[11px] text-slate-500">Midtrans / Xendit / Tripay API Key.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Optional API Key Box when Gateway selected -->
+                    <div id="gateway-api-box" class="hidden pt-2 space-y-2">
+                        <label class="block text-xs font-semibold text-slate-700">Server Key / API Key Payment Gateway</label>
+                        <input type="password" id="set-gateway-key" placeholder="SB-Mid-server-xxxxxxxxxxxx"
+                               class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <!-- Identitas Penerima & QRIS -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">2. Detail Rekening & Merchant Penerima</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemilik Rekening *</label>
+                            <input type="text" id="set-account-name" required value="Ardian Pratama"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Merchant QRIS</label>
+                            <input type="text" id="set-qris-name" value="KARYADIGITAL STORE"
+                                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Rekening / VA BCA</label>
+                            <input type="text" id="set-bca-number" value="88010812994021"
+                                   class="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Rekening Bank Lain (Mandiri/BRI)</label>
+                            <input type="text" id="set-other-bank" value="1370019283746 (Mandiri)"
+                                   class="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor E-Wallet (DANA / OVO / GoPay)</label>
+                        <input type="text" id="set-ewallet-number" value="081234567890"
+                               class="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <!-- Aktifkan / Nonaktifkan Metode & Atur Biaya Admin -->
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">3. Aktifkan Metode & Biaya Layanan (Rp)</label>
+                    <div id="settings-methods-container" class="space-y-2.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="togglePaymentSettingsModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Pengaturan</span>
                     </button>
                 </div>
-                <pre id="sql-snippet" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-xs font-mono overflow-x-auto leading-relaxed">create table public.profiles (
-  id uuid references auth.users on delete cascade primary key,
-  username text unique not null,
-  full_name text,
-  bio text,
-  category text default 'Creator',
-  avatar_url text,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
-alter table public.profiles enable row level security;
-create policy "Profil publik dapat dilihat semua orang" on public.profiles for select using (true);
-create policy "User dapat insert profil sendiri" on public.profiles for insert with check (auth.uid() = id);</pre>
-            </div>
-
-            <div class="mt-5 p-4 rounded-2xl bg-blue-50 border border-blue-100 text-xs text-blue-900 space-y-1">
-                <p class="font-bold">2. Cara Deploy ke Vercel:</p>
-                <p>Simpan file ini sebagai <code class="bg-blue-100 px-1.5 py-0.5 rounded font-mono">index.html</code> di repository GitHub Anda, lalu import project di <strong>Vercel Dashboard</strong> (Framework Preset: <em>Other</em>) dan klik <strong>Deploy</strong>.</p>
-            </div>
+            </form>
         </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION (Replaces alert()) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 text-xs sm:text-sm font-medium animate-view">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-message">Notifikasi</span>
     </div>
 
     <script>
         // ==========================================
-        // 1. KONFIGURASI SUPABASE (Ganti dengan kredensial Anda saat production)
+        // 0. KONFIGURASI SUPABASE (SIAP UNTUK VERCEL)
         // ==========================================
-        const DEFAULT_SUPABASE_URL = ""; // Contoh: "https://abcd1234.supabase.co"
-        const DEFAULT_SUPABASE_ANON_KEY = ""; // Contoh: "eyJhbGciOiJIUzI1NiIs..."
+        // Opsional: Isi langsung URL & Anon Key Supabase Anda di bawah ini sebelum upload ke Vercel
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_ANON_KEY = '';
 
         let supabaseClient = null;
-        let currentAuthMode = 'signup';
+        let isSupabaseConnected = false;
 
-        // Data fallback jika Supabase belum dikonfigurasi
-        const FALLBACK_CREATORS = [
-            {
-                username: 'nadia.kreatif',
-                full_name: 'Nadia Putri',
-                bio: 'UI/UX Designer & Digital Educator. Berbagi template Figma & e-book desain.',
-                category: 'Desain & Edukasi',
-                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-                products_count: 12
-            },
-            {
-                username: 'rizky.fitness',
-                full_name: 'Rizky Pratama',
-                bio: 'Certified Personal Trainer. Program latihan rumahan & panduan nutrisi harian.',
-                category: 'Kesehatan & Fitness',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-                products_count: 8
-            },
-            {
-                username: 'sari.finansial',
-                full_name: 'Sari Wulandari, CFP',
-                bio: 'Perencana Keuangan Independen. Template budgeting & kelas investasi pemula.',
-                category: 'Keuangan & Bisnis',
-                avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
-                products_count: 15
-            }
-        ];
-
-        // Dapatkan URL redirect yang aman (hindari file:// atau about:blank)
-        function getRedirectOrigin() {
-            if (window.location.origin && window.location.origin.startsWith('http')) {
-                return window.location.origin;
-            }
-            return undefined;
+        function getSupabaseCreds() {
+            const savedUrl = localStorage.getItem('kd_supabase_url') || DEFAULT_SUPABASE_URL;
+            const savedKey = localStorage.getItem('kd_supabase_key') || DEFAULT_SUPABASE_ANON_KEY;
+            return { url: savedUrl.trim(), key: savedKey.trim() };
         }
 
-        // Inisialisasi Supabase Client
-        function initSupabase() {
-            const url = localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL;
-            const key = localStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY;
-            const indicator = document.getElementById('supabase-indicator');
-
-            // Tampilkan origin saat ini di modal panduan
-            const originEl = document.getElementById('current-origin-display');
-            if (originEl && getRedirectOrigin()) {
-                originEl.textContent = getRedirectOrigin();
-            }
+        async function initSupabase() {
+            const { url, key } = getSupabaseCreds();
+            const statusLabel = document.getElementById('supabase-status-label');
+            const statusBtn = document.getElementById('btn-supabase-status');
+            const modalBadge = document.getElementById('modal-db-badge');
 
             if (url && key && window.supabase) {
                 try {
                     supabaseClient = window.supabase.createClient(url, key);
-                    indicator.classList.remove('bg-amber-400');
-                    indicator.classList.add('bg-emerald-500');
-                    indicator.title = 'Terhubung ke Supabase';
-                    document.getElementById('sb-url-input').value = url;
-                    document.getElementById('sb-key-input').value = key;
-                    
-                    setupAuthListener();
-                    fetchCreatorsFromSupabase();
-                    return;
-                } catch (err) {
-                    console.error('Gagal inisialisasi Supabase:', err);
-                }
-            }
+                    // Test connection & load products
+                    const { data: remoteProducts, error: prodErr } = await supabaseClient
+                        .from('products')
+                        .select('*')
+                        .order('created_at', { ascending: false });
 
-            // Jika belum ada kredensial, gunakan mode demo
-            supabaseClient = null;
-            indicator.classList.remove('bg-emerald-500');
-            indicator.classList.add('bg-amber-400');
-            indicator.title = 'Mode Demo (Belum terhubung ke Supabase)';
-            renderCreatorsGrid(FALLBACK_CREATORS);
-        }
+                    if (prodErr) throw prodErr;
 
-        // Pantau status login & tangkap callback #access_token setelah klik link verifikasi email
-        function setupAuthListener() {
-            if (!supabaseClient) return;
-
-            supabaseClient.auth.onAuthStateChange(async (event, session) => {
-                const guestNav = document.getElementById('nav-auth-guest');
-                const userNav = document.getElementById('nav-auth-user');
-                const userEmailEl = document.getElementById('nav-user-email');
-
-                if (session && session.user) {
-                    const username = session.user.user_metadata?.username || session.user.email.split('@')[0];
-                    guestNav.classList.add('hidden');
-                    userNav.classList.remove('hidden');
-                    userNav.classList.add('flex');
-                    userEmailEl.textContent = `@${username}`;
-
-                    // Pastikan profil tersimpan di tabel 'profiles' setelah email dikonfirmasi
-                    if (event === 'SIGNED_IN') {
-                        await ensureUserProfileExists(session.user);
-                        if (window.location.hash.includes('access_token')) {
-                            showToast('Email berhasil diverifikasi! Selamat datang di KaryaLink.id.', 'success');
-                            history.replaceState(null, '', window.location.pathname + window.location.search);
-                            fetchCreatorsFromSupabase();
-                        }
+                    isSupabaseConnected = true;
+                    if (statusLabel) statusLabel.textContent = 'Supabase: Terhubung';
+                    if (statusBtn) statusBtn.className = 'inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-emerald-500/40 active:scale-95';
+                    if (modalBadge) {
+                        modalBadge.textContent = 'Terhubung ke Cloud';
+                        modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
                     }
-                } else {
-                    guestNav.classList.remove('hidden');
-                    userNav.classList.add('hidden');
-                    userNav.classList.remove('flex');
+
+                    // Sinkronkan produk dari Supabase jika sudah ada data, atau seed data awal jika kosong
+                    if (remoteProducts && remoteProducts.length > 0) {
+                        products = remoteProducts.map(row => ({
+                            id: row.id,
+                            title: row.title,
+                            category: row.category,
+                            badge: row.badge,
+                            price: row.price,
+                            originalPrice: row.original_price || row.price,
+                            rating: Number(row.rating) || 5.0,
+                            sales: row.sales || 0,
+                            image: row.image,
+                            shortDesc: row.short_desc,
+                            description: row.description,
+                            features: Array.isArray(row.features) ? row.features : [],
+                            format: row.format || 'File Digital',
+                            size: row.size || '10 MB',
+                            reviews: Array.isArray(row.reviews) ? row.reviews : []
+                        }));
+                    } else {
+                        // Seed initial demo products ke tabel Supabase yang masih kosong
+                        const seedPayload = products.map(p => ({
+                            id: p.id,
+                            title: p.title,
+                            category: p.category,
+                            badge: p.badge,
+                            price: p.price,
+                            original_price: p.originalPrice,
+                            rating: p.rating,
+                            sales: p.sales,
+                            image: p.image,
+                            short_desc: p.shortDesc,
+                            description: p.description,
+                            features: p.features,
+                            format: p.format,
+                            size: p.size,
+                            reviews: p.reviews
+                        }));
+                        await supabaseClient.from('products').upsert(seedPayload);
+                    }
+
+                    // Ambil pengaturan pembayaran dari Supabase jika tersedia
+                    const { data: settingRow } = await supabaseClient
+                        .from('payment_settings')
+                        .select('config')
+                        .eq('id', 'default')
+                        .maybeSingle();
+
+                    if (settingRow && settingRow.config) {
+                        paymentConfig = settingRow.config;
+                    }
+
+                    renderProducts();
+                } catch (err) {
+                    console.warn('Supabase fallback ke mode demo:', err.message);
+                    isSupabaseConnected = false;
+                    if (statusLabel) statusLabel.textContent = 'Supabase: Error/Demo';
                 }
-            });
-        }
-
-        async function ensureUserProfileExists(user) {
-            if (!supabaseClient || !user) return;
-            const username = (user.user_metadata?.username || user.email.split('@')[0])
-                .toLowerCase()
-                .replace(/[^a-z0-9_.-]/g, '');
-
-            try {
-                const { data: existing } = await supabaseClient
-                    .from('profiles')
-                    .select('id')
-                    .eq('id', user.id)
-                    .maybeSingle();
-
-                if (!existing) {
-                    await supabaseClient.from('profiles').insert({
-                        id: user.id,
-                        username: username,
-                        full_name: username
-                    });
+            } else {
+                isSupabaseConnected = false;
+                if (statusLabel) statusLabel.textContent = 'Supabase: Demo';
+                if (statusBtn) statusBtn.className = 'inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95';
+                if (modalBadge) {
+                    modalBadge.textContent = 'Mode Lokal / Demo';
+                    modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
                 }
-            } catch (err) {
-                console.warn('Info profil:', err.message);
             }
         }
 
-        async function handleLogout() {
-            if (!supabaseClient) return;
-            await supabaseClient.auth.signOut();
-            showToast('Berhasil keluar dari akun.', 'info');
-        }
-
-        // Ambil data kreator dari tabel 'profiles' Supabase
-        async function fetchCreatorsFromSupabase() {
-            if (!supabaseClient) return;
-            try {
-                const { data, error } = await supabaseClient
-                    .from('profiles')
-                    .select('*')
-                    .limit(6)
-                    .order('created_at', { ascending: false });
-
-                if (error) throw error;
-
-                if (data && data.length > 0) {
-                    const formatted = data.map(item => ({
-                        username: item.username,
-                        full_name: item.full_name || item.username,
-                        bio: item.bio || 'Kreator digital di KaryaLink.id',
-                        category: item.category || 'Creator',
-                        avatar: item.avatar_url || `https://placehold.co/100x100/10b981/ffffff?text=${(item.username[0] || 'K').toUpperCase()}`,
-                        products_count: Math.floor(Math.random() * 10) + 1
-                    }));
-                    renderCreatorsGrid(formatted);
-                } else {
-                    renderCreatorsGrid(FALLBACK_CREATORS);
-                }
-            } catch (err) {
-                console.warn('Menggunakan data demo karena tabel profiles belum siap:', err.message);
-                renderCreatorsGrid(FALLBACK_CREATORS);
+        function toggleSupabaseModal() {
+            const modal = document.getElementById('supabase-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                const { url, key } = getSupabaseCreds();
+                document.getElementById('sb-url-input').value = url;
+                document.getElementById('sb-key-input').value = key;
             }
-        }
-
-        // Render kartu showcase kreator
-        function renderCreatorsGrid(creators) {
-            const grid = document.getElementById('creators-grid');
-            grid.innerHTML = creators.map(creator => `
-                <div class="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-brand-300 transition-all flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center gap-3.5 mb-4">
-                            <img 
-                                src="${creator.avatar}" 
-                                onerror="this.src='https://placehold.co/100x100/10b981/ffffff?text=KL'"
-                                alt="${creator.full_name}" 
-                                class="w-14 h-14 rounded-full object-cover border-2 border-brand-100"
-                            >
-                            <div class="min-w-0">
-                                <h3 class="font-display font-bold text-base text-slate-900 truncate">${creator.full_name}</h3>
-                                <p class="text-xs font-semibold text-brand-600 truncate">karyalink.id/${creator.username}</p>
-                                <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                                    ${creator.category}
-                                </span>
-                            </div>
-                        </div>
-                        <p class="text-sm text-slate-600 leading-relaxed mb-5">${creator.bio}</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">${creator.products_count} Produk Digital</span>
-                        <button onclick="previewCreatorInMockup('${creator.username}', '${creator.full_name}')" class="text-xs font-bold text-slate-900 hover:text-brand-600 inline-flex items-center gap-1">
-                            <span>Pratinjau</span>
-                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+            modal.classList.toggle('hidden');
             lucide.createIcons();
         }
 
-        // ==========================================
-        // 2. INTERAKSI UI & MOCKUP LIVE PREVIEW
-        // ==========================================
-        function updateLivePreviewHandle(val) {
-            const clean = val.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
-            const badge = document.getElementById('mockup-url-badge');
-            const nameEl = document.getElementById('mockup-name');
-            
-            if (clean.length > 0) {
-                badge.textContent = `karyalink.id/${clean}`;
-                nameEl.textContent = clean.charAt(0).toUpperCase() + clean.slice(1);
+        async function saveSupabaseCredentials(event) {
+            event.preventDefault();
+            const url = document.getElementById('sb-url-input').value.trim();
+            const key = document.getElementById('sb-key-input').value.trim();
+            if (!url || !key) {
+                showToast('Masukkan Project URL dan Anon Key Supabase!');
+                return;
+            }
+            localStorage.setItem('kd_supabase_url', url);
+            localStorage.setItem('kd_supabase_key', key);
+            showToast('Menghubungkan ke Supabase...');
+            await initSupabase();
+            if (isSupabaseConnected) {
+                toggleSupabaseModal();
+                showToast('Berhasil terhubung & sinkron dengan Supabase!');
             } else {
-                badge.textContent = 'karyalink.id/nadia.kreatif';
-                nameEl.textContent = 'Nadia Putri';
+                showToast('Gagal terhubung. Pastikan URL, Key, dan SQL tabel sudah dibuat.');
             }
         }
 
-        function previewCreatorInMockup(username, fullName) {
-            document.getElementById('mockup-url-badge').textContent = `karyalink.id/${username}`;
-            document.getElementById('mockup-name').textContent = fullName;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast(`Menampilkan pratinjau halaman ${fullName}`, 'info');
+        function disconnectSupabase() {
+            localStorage.removeItem('kd_supabase_url');
+            localStorage.removeItem('kd_supabase_key');
+            supabaseClient = null;
+            isSupabaseConnected = false;
+            document.getElementById('sb-url-input').value = '';
+            document.getElementById('sb-key-input').value = '';
+            initSupabase();
+            showToast('Koneksi Supabase diputuskan (Mode Demo aktif).');
         }
 
-        async function handleClaimUsername(e) {
-            e.preventDefault();
-            const rawUsername = document.getElementById('username-input').value.trim().toLowerCase();
-            if (!rawUsername) return;
+        function copySupabaseSQL() {
+            const sqlText = document.getElementById('supabase-sql-code').textContent;
+            copyToClipboard(sqlText, 'Skrip SQL Supabase berhasil disalin!');
+        }
 
-            // Cek ketersediaan username di Supabase jika terhubung
-            if (supabaseClient) {
-                const { data } = await supabaseClient
-                    .from('profiles')
-                    .select('username')
-                    .eq('username', rawUsername)
-                    .maybeSingle();
+        // ==========================================
+        // 1. DATA PRODUK DIGITAL & KONFIGURASI
+        // ==========================================
+        let products = [
+            {
+                id: 'prod-1',
+                title: 'Ultimate Notion Freelance OS 2026',
+                category: 'Template Notion',
+                badge: 'Terlaris',
+                price: 99000,
+                originalPrice: 199000,
+                rating: 4.9,
+                sales: 540,
+                image: 'https://images.unsplash.com/photo-1611224923853-80b023f02d71?auto=format&fit=crop&w=900&q=80',
+                shortDesc: 'Sistem manajemen klien, proyek, invoice otomatis, dan pelacak keuangan dalam satu workspace Notion.',
+                description: 'Kelola seluruh bisnis freelance atau agensi kecil Anda dari satu dashboard terpusat.\n\nTemplate ini dirancang khusus agar Anda tidak lagi kewalahan mencatat deadline proyek, follow-up klien, maupun menghitung arus kas bulanan. Cukup duplikat ke akun Notion gratis Anda dan langsung siap digunakan dalam 2 menit.',
+                features: [
+                    'Dashboard Manajemen Proyek & Kanban Task Otomatis',
+                    'CRM Klien & Pelacak Status Proposal',
+                    'Generator Invoice Profesional & Pelacak Pembayaran',
+                    'Laporan Keuangan Pemasukan vs Pengeluaran Bulanan',
+                    'Video Tutorial Panduan Setup Bahasa Indonesia (15 Menit)'
+                ],
+                format: 'Link Duplikat Notion + PDF',
+                size: '18.2 MB',
+                reviews: [
+                    { name: 'Raka Mahendra', role: 'UI/UX Freelancer', text: 'Sangat membantu merapikan 6 proyek klien sekaligus. Tampilannya bersih dan gampang dipakai!' },
+                    { name: 'Nadia Putri', role: 'Content Creator', text: 'Fitur pelacak invoice-nya juara banget, nggak pernah lupa tagih klien lagi.' }
+                ]
+            },
+            {
+                id: 'prod-2',
+                title: 'Panduan Lengkap Monetisasi Produk Digital dari Nol',
+                category: 'E-Book',
+                badge: 'Rekomendasi',
+                price: 75000,
+                originalPrice: 149000,
+                rating: 4.9,
+                sales: 412,
+                image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=900&q=80',
+                shortDesc: 'E-Book 145 halaman berisi langkah demi langkah riset ide, pembuatan, hingga strategi jualan produk digital.',
+                description: 'Pelajari cara mengubah keahlian Anda menjadi aset digital yang menghasilkan pendapatan pasif berulang.\n\nDitulis berdasarkan studi kasus nyata peluncuran produk digital di pasar Indonesia, mulai dari menentukan niche yang menguntungkan, membuat halaman penawaran dengan konversi tinggi, hingga otomasi pengiriman file.',
+                features: [
+                    'E-Book PDF 145 Halaman (Full Ilustrasi & Studi Kasus)',
+                    'Checklist Validasi Ide Produk Sebelum Dibuat',
+                    '30+ Template Copywriting & Hook Konten Promosi',
+                    'Spreadsheet Kalkulator Target Penjualan & Profit'
+                ],
+                format: 'PDF High-Res + XLSX',
+                size: '42.0 MB',
+                reviews: [
+                    { name: 'Dimas Prakoso', role: 'Digital Marketer', text: 'Daging semua isinya, langsung praktik bikin e-book pertama dan pecah telur di minggu pertama.' },
+                    { name: 'Sari Wulandari', role: 'Karyawan Swasta', text: 'Bahasanya mudah dipahami pemula, template copywriting-nya sangat menghemat waktu.' }
+                ]
+            },
+            {
+                id: 'prod-3',
+                title: 'Fintech & SaaS Mobile UI Kit (120+ Screens)',
+                category: 'Aset Desain',
+                badge: 'Pro Kit',
+                price: 149000,
+                originalPrice: 299000,
+                rating: 5.0,
+                sales: 285,
+                image: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&w=900&q=80',
+                shortDesc: 'Koleksi 120+ layar aplikasi mobile modern dengan Auto-Layout, Design Tokens, dan Dark Mode siap pakai di Figma.',
+                description: 'Percepat proses desain aplikasi mobile Anda hingga 5x lebih cepat menggunakan komponen terstruktur berstandar industri.\n\nSeluruh komponen menggunakan Figma Variables untuk pergantian tema Light & Dark Mode hanya dengan satu klik.',
+                features: [
+                    '120+ Layar Mobile Siap Pakai (Light & Dark Mode)',
+                    '350+ Komponen Modular dengan Auto-Layout 5.0',
+                    'Sistem Tipografi & Palet Warna Terintegrasi',
+                    'Lisensi Komersial untuk Proyek Klien Tanpa Batas'
+                ],
+                format: 'File .FIG (Figma)',
+                size: '115.4 MB',
+                reviews: [
+                    { name: 'Bagas Setiawan', role: 'Product Designer', text: 'Struktur layer dan auto-layout-nya super rapi. Sangat worth it untuk proyek klien!' },
+                    { name: 'Intan Permata', role: 'Frontend Developer', text: 'Design token-nya konsisten, gampang banget di-convert ke Tailwind atau Flutter.' }
+                ]
+            },
+            {
+                id: 'prod-4',
+                title: 'Second Brain & Habit Tracker Notion System',
+                category: 'Template Notion',
+                badge: 'Hemat',
+                price: 59000,
+                originalPrice: 119000,
+                rating: 4.8,
+                sales: 213,
+                image: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?auto=format&fit=crop&w=900&q=80',
+                shortDesc: 'Atur catatan harian, target tahunan, daftar bacaan, dan kebiasaan positif dengan metode PARA.',
+                description: 'Bangun sistem produktivitas pribadi yang tenang dan terorganisir. Menggunakan kerangka metode PARA (Projects, Areas, Resources, Archives) untuk menyimpan seluruh ide dan catatan penting Anda.',
+                features: [
+                    'Habit Tracker Mingguan dengan Progress Bar Otomatis',
+                    'Catatan Metode PARA & Quick Capture Inbox',
+                    'Perencana Target Tahunan & Review Bulanan',
+                    'Tampilan Minimalis & Ramah Mobile'
+                ],
+                format: 'Link Duplikat Notion',
+                size: '12.0 MB',
+                reviews: [
+                    { name: 'Fajar Nugroho', role: 'Mahasiswa', text: 'Membantu banget buat atur jadwal kuliah, skripsi, dan kebiasaan baca buku.' }
+                ]
+            }
+        ];
 
-                if (data) {
-                    showToast(`Username "${rawUsername}" sudah dipakai. Coba nama lain!`, 'error');
-                    return;
+        let paymentConfig = {
+            mode: 'manual',
+            gatewayKey: '',
+            accountName: 'Ardian Pratama',
+            qrisMerchantName: 'KARYADIGITAL STORE',
+            methods: [
+                {
+                    id: 'qris',
+                    name: 'QRIS Instan (GoPay, OVO, DANA, ShopeePay, M-Banking)',
+                    badge: 'Otomatis',
+                    type: 'qris',
+                    fee: 1000,
+                    enabled: true,
+                    targetNumber: 'ID1026884920192'
+                },
+                {
+                    id: 'bca',
+                    name: 'BCA Virtual Account / Transfer BCA',
+                    badge: 'Populer',
+                    type: 'va',
+                    fee: 1500,
+                    enabled: true,
+                    targetNumber: '88010812994021'
+                },
+                {
+                    id: 'bank_lain',
+                    name: 'Transfer Bank Lainnya (Mandiri / BRI / BNI)',
+                    badge: 'Transfer',
+                    type: 'va',
+                    fee: 0,
+                    enabled: true,
+                    targetNumber: '1370019283746 (Mandiri)'
+                },
+                {
+                    id: 'ewallet',
+                    name: 'E-Wallet Langsung (DANA / OVO / GoPay)',
+                    badge: 'Instan',
+                    type: 'va',
+                    fee: 0,
+                    enabled: true,
+                    targetNumber: '081234567890'
                 }
-            }
+            ]
+        };
 
-            openAuthModal('signup', rawUsername);
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        let activeCategory = 'Semua';
+        let searchQuery = '';
+        let currentProduct = null;
+        let selectedPaymentMethodId = 'qris';
+        let promoDiscountPercent = 0;
+        let currentOrder = null;
+        let countdownInterval = null;
+
+        // ==========================================
+        // 3. HELPER & NAVIGATION FUNCTIONS
+        // ==========================================
+        function formatRupiah(number) {
+            return 'Rp ' + number.toLocaleString('id-ID');
         }
 
-        function copyMockupLink() {
-            const text = document.getElementById('mockup-url-badge').textContent.trim();
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function copyBioLink() {
+            const currentOrigin = window.location.origin && window.location.origin !== 'null'
+                ? window.location.origin
+                : 'https://karyadigital.vercel.app';
+            copyToClipboard(currentOrigin, 'Tautan Bio Link berhasil disalin!');
+        }
+
+        function copyToClipboard(text, successMsg) {
             const tempInput = document.createElement('input');
-            tempInput.value = `https://${text}`;
+            tempInput.value = text;
             document.body.appendChild(tempInput);
             tempInput.select();
             document.execCommand('copy');
             document.body.removeChild(tempInput);
-            showToast(`Link https://${text} berhasil disalin!`, 'success');
+            showToast(successMsg);
         }
 
-        // ==========================================
-        // 3. MODAL AUTENTIKASI (SUPABASE AUTH)
-        // ==========================================
-        function openAuthModal(mode = 'signup', prefillUsername = '') {
-            currentAuthMode = mode;
-            const modal = document.getElementById('auth-modal');
-            const title = document.getElementById('auth-modal-title');
-            const subtitle = document.getElementById('auth-modal-subtitle');
-            const usernameGroup = document.getElementById('username-field-group');
-            const submitBtn = document.getElementById('auth-submit-btn');
-            const switchText = document.getElementById('auth-switch-text');
-            const switchBtn = document.getElementById('auth-switch-btn');
-
-            if (prefillUsername) {
-                document.getElementById('modal-username').value = prefillUsername;
-            }
-
-            if (mode === 'signup') {
-                title.textContent = 'Klaim Link Kreator Kamu';
-                subtitle.textContent = 'Daftar gratis dan mulai jualan produk digital.';
-                usernameGroup.classList.remove('hidden');
-                submitBtn.textContent = 'Buat Halaman Sekarang';
-                switchText.textContent = 'Sudah punya akun?';
-                switchBtn.textContent = 'Masuk di sini';
-            } else {
-                title.textContent = 'Selamat Datang Kembali';
-                subtitle.textContent = 'Masuk ke dashboard kreator KaryaLink.id kamu.';
-                usernameGroup.classList.add('hidden');
-                submitBtn.textContent = 'Masuk ke Dashboard';
-                switchText.textContent = 'Belum punya halaman?';
-                switchBtn.textContent = 'Daftar gratis';
-            }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeAuthModal() {
-            const modal = document.getElementById('auth-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function toggleAuthMode() {
-            openAuthModal(currentAuthMode === 'signup' ? 'login' : 'signup');
-        }
-
-        async function handleAuthSubmit(e) {
-            e.preventDefault();
-            const email = document.getElementById('modal-email').value.trim();
-            const password = document.getElementById('modal-password').value;
-            const username = document.getElementById('modal-username').value.trim().toLowerCase();
-            const btn = document.getElementById('auth-submit-btn');
-
-            btn.disabled = true;
-            btn.textContent = 'Memproses...';
-
-            try {
-                if (supabaseClient) {
-                    if (currentAuthMode === 'signup') {
-                        const redirectOrigin = getRedirectOrigin();
-                        const { data, error } = await supabaseClient.auth.signUp({
-                            email,
-                            password,
-                            options: {
-                                data: { username },
-                                ...(redirectOrigin ? { emailRedirectTo: redirectOrigin } : {})
-                            }
-                        });
-                        if (error) throw error;
-
-                        // Simpan ke tabel profiles jika user langsung aktif (Confirm Email dimatikan)
-                        if (data.session && data.user && username) {
-                            await ensureUserProfileExists(data.user);
-                            fetchCreatorsFromSupabase();
-                            showToast('Akun berhasil dibuat & langsung aktif!', 'success');
-                        } else {
-                            showToast('Link verifikasi telah dikirim ke email kamu! Pastikan Site URL di Supabase sudah diatur ke URL Vercel.', 'success');
-                        }
-                    } else {
-                        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                        if (error) throw error;
-                        showToast('Berhasil masuk! Selamat datang kembali.', 'success');
-                    }
+        function switchView(viewId) {
+            const views = ['view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (id === viewId) {
+                    el.classList.remove('hidden');
                 } else {
-                    // Simulasi sukses saat Mode Demo
-                    await new Promise(r => setTimeout(r, 700));
-                    const actionLabel = currentAuthMode === 'signup' ? `Akun karyalink.id/${username || 'kreator'} berhasil dibuat` : 'Berhasil login';
-                    showToast(`[Mode Demo] ${actionLabel}! Hubungkan Supabase untuk menyimpan data asli.`, 'success');
+                    el.classList.add('hidden');
                 }
-                closeAuthModal();
-            } catch (err) {
-                showToast(err.message || 'Terjadi kesalahan autentikasi.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = currentAuthMode === 'signup' ? 'Buat Halaman Sekarang' : 'Masuk ke Dashboard';
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function showStorefront() {
+            clearInterval(countdownInterval);
+            switchView('view-storefront');
+        }
+
+        function backToProductDetail() {
+            switchView('view-product-detail');
+        }
+
+        // ==========================================
+        // 4. RENDER ETALASE PRODUK (STOREFRONT)
+        // ==========================================
+        function filterProducts(category) {
+            activeCategory = category;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = 'cat-btn active px-4 py-2 rounded-full text-xs font-semibold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
+                } else {
+                    btn.className = 'cat-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition';
+                }
+            });
+            renderProducts();
+        }
+
+        function handleSearch(query) {
+            searchQuery = query.trim().toLowerCase();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            let filtered = activeCategory === 'Semua' 
+                ? products 
+                : products.filter(p => p.category === activeCategory);
+
+            if (searchQuery) {
+                filtered = filtered.filter(p => 
+                    p.title.toLowerCase().includes(searchQuery) || 
+                    p.shortDesc.toLowerCase().includes(searchQuery) ||
+                    p.category.toLowerCase().includes(searchQuery)
+                );
             }
-        }
 
-        // ==========================================
-        // 4. MODAL KONFIGURASI SUPABASE
-        // ==========================================
-        function openSetupModal() {
-            const modal = document.getElementById('setup-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeSetupModal() {
-            const modal = document.getElementById('setup-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function saveSupabaseConfig(e) {
-            e.preventDefault();
-            const url = document.getElementById('sb-url-input').value.trim();
-            const key = document.getElementById('sb-key-input').value.trim();
-            if (!url || !key) {
-                showToast('Masukkan URL dan Anon Key Supabase terlebih dahulu.', 'error');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200/80 space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="search-x" class="w-6 h-6"></i>
+                        </div>
+                        <p class="font-display font-bold text-slate-800">Produk tidak ditemukan</p>
+                        <p class="text-xs text-slate-500">Coba kata kunci lain atau pilih kategori "Semua Produk".</p>
+                    </div>
+                `;
+                lucide.createIcons();
                 return;
             }
-            localStorage.setItem('sb_url', url);
-            localStorage.setItem('sb_key', key);
-            initSupabase();
-            closeSetupModal();
-            showToast('Kredensial Supabase berhasil disimpan & dihubungkan!', 'success');
-        }
 
-        function resetSupabaseConfig() {
-            localStorage.removeItem('sb_url');
-            localStorage.removeItem('sb_key');
-            document.getElementById('sb-url-input').value = '';
-            document.getElementById('sb-key-input').value = '';
-            initSupabase();
-            showToast('Kembali ke Mode Demo.', 'info');
-        }
+            grid.innerHTML = filtered.map(product => {
+                const discountPercent = product.originalPrice > product.price 
+                    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+                    : 0;
 
-        function copySqlSnippet() {
-            const sqlText = document.getElementById('sql-snippet').innerText;
-            const textarea = document.createElement('textarea');
-            textarea.value = sqlText;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-            showToast('Skema SQL berhasil disalin ke clipboard!', 'success');
+                return `
+                <div onclick="openProductDetail('${product.id}')" 
+                     class="group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between">
+                    <div>
+                        <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                            <img src="${product.image}" 
+                                 onerror="this.src='https://placehold.co/600x375/e2e8f0/475569?text=Produk+Digital'"
+                                 alt="${product.title}" 
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 backdrop-blur-md text-slate-800 shadow-sm">
+                                ${product.category}
+                            </span>
+                            ${product.badge ? `
+                            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-600 text-white shadow-sm">
+                                ${product.badge}
+                            </span>` : ''}
+                        </div>
+                        
+                        <div class="p-4 sm:p-5 space-y-2">
+                            <div class="flex items-center justify-between text-xs text-slate-500">
+                                <span class="inline-flex items-center gap-1 font-bold text-amber-600">
+                                    <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i> ${product.rating}
+                                </span>
+                                <span class="text-slate-400">${product.sales} terjual</span>
+                            </div>
+                            <h3 class="font-display font-bold text-base text-slate-900 group-hover:text-brand-600 transition line-clamp-2 leading-snug">
+                                ${product.title}
+                            </h3>
+                            <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                ${product.shortDesc}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            ${discountPercent > 0 ? `
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] text-slate-400 line-through">${formatRupiah(product.originalPrice)}</span>
+                                <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">-${discountPercent}%</span>
+                            </div>` : ''}
+                            <span class="font-display font-extrabold text-base text-slate-900">${formatRupiah(product.price)}</span>
+                        </div>
+                        <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 bg-brand-50 group-hover:bg-brand-600 group-hover:text-white px-3.5 py-2 rounded-xl transition">
+                            <span>Detail</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
         }
 
         // ==========================================
-        // 5. CUSTOM TOAST NOTIFICATION
+        // 5. HALAMAN DESKRIPSI DETAIL PRODUK
         // ==========================================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
+        function openProductDetail(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            currentProduct = product;
+
+            document.getElementById('detail-image').src = product.image;
+            document.getElementById('detail-image').onerror = function() {
+                this.src = 'https://placehold.co/900x500/e2e8f0/475569?text=Preview+Produk';
+            };
+            document.getElementById('detail-category').textContent = product.category;
             
-            const colors = {
-                success: 'bg-slate-900 text-white border-brand-500',
-                error: 'bg-rose-600 text-white border-rose-400',
-                info: 'bg-slate-800 text-white border-slate-600'
+            const badgeEl = document.getElementById('detail-badge');
+            if (product.badge) {
+                badgeEl.textContent = product.badge;
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            document.getElementById('detail-rating').textContent = product.rating;
+            document.getElementById('detail-sales').textContent = `${product.sales}+ terjual`;
+            document.getElementById('detail-title').textContent = product.title;
+            document.getElementById('detail-price').textContent = formatRupiah(product.price);
+            document.getElementById('mobile-sticky-price').textContent = formatRupiah(product.price);
+
+            const origPriceEl = document.getElementById('detail-original-price');
+            const discountTagEl = document.getElementById('detail-discount-tag');
+            if (product.originalPrice > product.price) {
+                const disc = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
+                origPriceEl.textContent = formatRupiah(product.originalPrice);
+                origPriceEl.classList.remove('hidden');
+                discountTagEl.textContent = `Hemat ${disc}%`;
+                discountTagEl.classList.remove('hidden');
+            } else {
+                origPriceEl.classList.add('hidden');
+                discountTagEl.classList.add('hidden');
+            }
+
+            document.getElementById('detail-description').textContent = product.description;
+            document.getElementById('detail-format').textContent = product.format;
+            document.getElementById('detail-size').textContent = product.size;
+
+            const featuresList = document.getElementById('detail-features');
+            featuresList.innerHTML = product.features.map(item => `
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="check" class="w-3 h-3"></i>
+                    </span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            const reviewsContainer = document.getElementById('detail-reviews');
+            reviewsContainer.innerHTML = product.reviews.map(rev => `
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900">${rev.name}</p>
+                            <p class="text-[11px] text-slate-500">${rev.role}</p>
+                        </div>
+                        <div class="flex text-amber-400">
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">"${rev.text}"</p>
+                </div>
+            `).join('');
+
+            switchView('view-product-detail');
+        }
+
+        // ==========================================
+        // 6. CHECKOUT & DETAIL PEMBAYARAN
+        // ==========================================
+        function openCheckout() {
+            if (!currentProduct) return;
+            promoDiscountPercent = 0;
+            document.getElementById('promo-code-input').value = '';
+            document.getElementById('promo-feedback').classList.add('hidden');
+
+            document.getElementById('checkout-thumb').src = currentProduct.image;
+            document.getElementById('checkout-cat').textContent = currentProduct.category;
+            document.getElementById('checkout-title').textContent = currentProduct.title;
+            document.getElementById('checkout-price-unit').textContent = formatRupiah(currentProduct.price);
+
+            const enabledMethods = paymentConfig.methods.filter(m => m.enabled);
+            if (enabledMethods.length > 0 && !enabledMethods.some(m => m.id === selectedPaymentMethodId)) {
+                selectedPaymentMethodId = enabledMethods[0].id;
+            }
+
+            renderCheckoutPaymentMethods();
+            updateCheckoutSummary();
+            switchView('view-checkout');
+        }
+
+        function renderCheckoutPaymentMethods() {
+            const container = document.getElementById('payment-methods-list');
+            const enabledMethods = paymentConfig.methods.filter(m => m.enabled);
+
+            if (enabledMethods.length === 0) {
+                container.innerHTML = `<p class="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl">Belum ada metode pembayaran yang diaktifkan. Aktifkan melalui menu Pembayaran di atas.</p>`;
+                return;
+            }
+
+            container.innerHTML = enabledMethods.map(method => {
+                const isSelected = method.id === selectedPaymentMethodId;
+                return `
+                <label onclick="selectPaymentMethod('${method.id}')" 
+                       class="flex items-center justify-between p-3.5 rounded-2xl border ${isSelected ? 'border-brand-600 bg-brand-50/40 ring-1 ring-brand-600' : 'border-slate-200 bg-white hover:bg-slate-50'} cursor-pointer transition">
+                    <div class="flex items-center gap-3">
+                        <input type="radio" name="payment_method" value="${method.id}" ${isSelected ? 'checked' : ''} class="text-brand-600 focus:ring-brand-500">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs sm:text-sm font-bold text-slate-900">${method.name}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${method.type === 'qris' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${method.badge}</span>
+                            </div>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">
+                                ${method.fee > 0 ? `Biaya layanan ${formatRupiah(method.fee)}` : 'Bebas biaya admin (Rp 0)'}
+                            </span>
+                        </div>
+                    </div>
+                </label>
+                `;
+            }).join('');
+        }
+
+        function selectPaymentMethod(methodId) {
+            selectedPaymentMethodId = methodId;
+            renderCheckoutPaymentMethods();
+            updateCheckoutSummary();
+        }
+
+        function applyPromoCode() {
+            const code = document.getElementById('promo-code-input').value.trim().toUpperCase();
+            const feedback = document.getElementById('promo-feedback');
+            feedback.classList.remove('hidden');
+
+            if (code === 'DISKON10') {
+                promoDiscountPercent = 10;
+                feedback.textContent = 'Kode promo DISKON10 berhasil diterapkan! Hemat 10%.';
+                feedback.className = 'text-xs mt-1.5 text-emerald-600 font-semibold';
+            } else if (code === '') {
+                promoDiscountPercent = 0;
+                feedback.textContent = 'Masukkan kode promo terlebih dahulu.';
+                feedback.className = 'text-xs mt-1.5 text-amber-600 font-medium';
+            } else {
+                promoDiscountPercent = 0;
+                feedback.textContent = 'Kode promo tidak valid atau sudah kedaluwarsa.';
+                feedback.className = 'text-xs mt-1.5 text-rose-600 font-medium';
+            }
+            updateCheckoutSummary();
+        }
+
+        function updateCheckoutSummary() {
+            if (!currentProduct) return;
+            const subtotal = currentProduct.price;
+            const discountAmount = Math.round(subtotal * (promoDiscountPercent / 100));
+            const activeMethod = paymentConfig.methods.find(m => m.id === selectedPaymentMethodId) || { fee: 0 };
+            const fee = activeMethod.fee;
+            const total = Math.max(0, subtotal - discountAmount + fee);
+
+            document.getElementById('summary-subtotal').textContent = formatRupiah(subtotal);
+            
+            const discountRow = document.getElementById('summary-discount-row');
+            if (discountAmount > 0) {
+                discountRow.classList.remove('hidden');
+                document.getElementById('summary-discount').textContent = `- ${formatRupiah(discountAmount)}`;
+            } else {
+                discountRow.classList.add('hidden');
+            }
+
+            document.getElementById('summary-fee').textContent = fee > 0 ? formatRupiah(fee) : 'Gratis (Rp 0)';
+            document.getElementById('summary-total').textContent = formatRupiah(total);
+
+            return { subtotal, discountAmount, fee, total };
+        }
+
+        async function processPayment(event) {
+            event.preventDefault();
+            const buyerName = document.getElementById('buyer-name').value.trim();
+            const buyerPhone = document.getElementById('buyer-phone').value.trim();
+            const buyerEmail = document.getElementById('buyer-email').value.trim();
+            const activeMethod = paymentConfig.methods.find(m => m.id === selectedPaymentMethodId);
+
+            if (!activeMethod) {
+                showToast('Pilih metode pembayaran terlebih dahulu!');
+                return;
+            }
+
+            const summary = updateCheckoutSummary();
+            const randomInv = 'INV-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+
+            currentOrder = {
+                invoiceId: randomInv,
+                product: currentProduct,
+                buyerName,
+                buyerPhone,
+                buyerEmail,
+                method: activeMethod,
+                total: summary.total
             };
 
-            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<span class="flex-1">${message}</span>`;
-            
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
+            // Simpan pesanan ke Supabase jika terhubung
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient.from('orders').insert([{
+                    invoice_id: currentOrder.invoiceId,
+                    product_id: currentProduct.id,
+                    product_title: currentProduct.title,
+                    buyer_name: buyerName,
+                    buyer_phone: buyerPhone,
+                    buyer_email: buyerEmail,
+                    payment_method: activeMethod.name,
+                    total_amount: summary.total,
+                    status: 'PENDING'
+                }]);
+            }
 
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 4000);
+            // Reset invoice UI state
+            document.getElementById('invoice-pending-header').classList.remove('hidden');
+            document.getElementById('pending-actions-box').classList.remove('hidden');
+            document.getElementById('payment-success-box').classList.add('hidden');
+
+            document.getElementById('invoice-id').textContent = currentOrder.invoiceId;
+            document.getElementById('invoice-total-amount').textContent = formatRupiah(currentOrder.total);
+            document.getElementById('invoice-method-badge').textContent = `Metode: ${activeMethod.name}`;
+
+            if (activeMethod.type === 'qris') {
+                document.getElementById('instruction-qris').classList.remove('hidden');
+                document.getElementById('instruction-va').classList.add('hidden');
+                document.getElementById('qris-merchant-display').textContent = paymentConfig.qrisMerchantName;
+                document.getElementById('qris-nmid-display').textContent = `NMID: ${activeMethod.targetNumber}`;
+            } else {
+                document.getElementById('instruction-qris').classList.add('hidden');
+                document.getElementById('instruction-va').classList.remove('hidden');
+                document.getElementById('va-account-holder').textContent = `a.n. ${paymentConfig.accountName}`;
+                document.getElementById('va-number-display').textContent = activeMethod.targetNumber;
+            }
+
+            startCountdown(15 * 60);
+            switchView('view-payment-invoice');
         }
 
-        // Jalankan saat halaman selesai dimuat
-        window.addEventListener('DOMContentLoaded', () => {
+        function startCountdown(seconds) {
+            clearInterval(countdownInterval);
+            let remaining = seconds;
+            const display = document.getElementById('payment-countdown');
+
+            const updateTimer = () => {
+                const mins = Math.floor(remaining / 60);
+                const secs = remaining % 60;
+                display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                if (remaining <= 0) {
+                    clearInterval(countdownInterval);
+                    display.textContent = '00:00';
+                }
+                remaining--;
+            };
+            updateTimer();
+            countdownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function copyNominal() {
+            if (!currentOrder) return;
+            copyToClipboard(currentOrder.total.toString(), 'Nominal pembayaran disalin!');
+        }
+
+        function copyVANumber() {
+            if (!currentOrder) return;
+            copyToClipboard(currentOrder.method.targetNumber, 'Nomor rekening / VA disalin!');
+        }
+
+        async function simulatePaymentSuccess() {
+            if (!currentOrder) return;
+            clearInterval(countdownInterval);
+
+            // Update status pesanan menjadi PAID di Supabase
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient
+                    .from('orders')
+                    .update({ status: 'PAID' })
+                    .eq('invoice_id', currentOrder.invoiceId);
+            }
+
+            document.getElementById('invoice-pending-header').classList.add('hidden');
+            document.getElementById('instruction-qris').classList.add('hidden');
+            document.getElementById('instruction-va').classList.add('hidden');
+            document.getElementById('pending-actions-box').classList.add('hidden');
+
+            document.getElementById('paid-buyer-email').textContent = currentOrder.buyerEmail;
+            document.getElementById('paid-product-name').textContent = currentOrder.product.title;
+            document.getElementById('payment-success-box').classList.remove('hidden');
+
+            showToast('Pembayaran terverifikasi! Akses produk dibuka.');
             lucide.createIcons();
-            initSupabase();
+        }
+
+        function triggerProductDownload() {
+            if (!currentOrder) return;
+            const content = `=== TERIMA KASIH TELAH MEMBELI ===\n\nProduk: ${currentOrder.product.title}\nInvoice: ${currentOrder.invoiceId}\nPembeli: ${currentOrder.buyerName} (${currentOrder.buyerEmail})\n\nTautan Akses Produk Digital:\nhttps://karyadigital.id/akses/${currentOrder.product.id}?token=VERIFIED2026\n\nSimpan file ini sebagai bukti lisensi resmi Anda.`;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Akses-${currentOrder.product.title.replace(/\s+/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File akses produk sedang diunduh!');
+        }
+
+        // ==========================================
+        // 7. MODAL TAMBAH PRODUK & SETTING PEMBAYARAN
+        // ==========================================
+        function toggleDashboardModal() {
+            const modal = document.getElementById('dashboard-modal');
+            modal.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        async function handleAddProduct(event) {
+            event.preventDefault();
+            const title = document.getElementById('new-prod-title').value.trim();
+            const category = document.getElementById('new-prod-cat').value;
+            const badge = document.getElementById('new-prod-badge').value.trim();
+            const price = parseInt(document.getElementById('new-prod-price').value, 10) || 50000;
+            const originalPrice = parseInt(document.getElementById('new-prod-original').value, 10) || price;
+            const shortDesc = document.getElementById('new-prod-short').value.trim();
+            const description = document.getElementById('new-prod-desc').value.trim();
+            const featuresRaw = document.getElementById('new-prod-features').value.trim();
+            const features = featuresRaw ? featuresRaw.split(',').map(f => f.trim()).filter(Boolean) : ['Akses file instan selamanya'];
+
+            const newProduct = {
+                id: 'prod-' + Date.now(),
+                title,
+                category,
+                badge,
+                price,
+                originalPrice,
+                rating: 5.0,
+                sales: 1,
+                image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
+                shortDesc,
+                description,
+                features,
+                format: 'File Digital + Panduan',
+                size: '15.0 MB',
+                reviews: [
+                    { name: 'Pembeli Pertama', role: 'Verified Buyer', text: 'Produk sangat bermanfaat dan langsung bisa dipakai!' }
+                ]
+            };
+
+            if (isSupabaseConnected && supabaseClient) {
+                const { error } = await supabaseClient.from('products').insert([{
+                    id: newProduct.id,
+                    title: newProduct.title,
+                    category: newProduct.category,
+                    badge: newProduct.badge,
+                    price: newProduct.price,
+                    original_price: newProduct.originalPrice,
+                    rating: newProduct.rating,
+                    sales: newProduct.sales,
+                    image: newProduct.image,
+                    short_desc: newProduct.shortDesc,
+                    description: newProduct.description,
+                    features: newProduct.features,
+                    format: newProduct.format,
+                    size: newProduct.size,
+                    reviews: newProduct.reviews
+                }]);
+                if (error) {
+                    showToast('Gagal menyimpan ke Supabase: ' + error.message);
+                    return;
+                }
+            }
+
+            products.unshift(newProduct);
+            document.getElementById('add-product-form').reset();
+            toggleDashboardModal();
+            filterProducts('Semua');
+            showToast(isSupabaseConnected ? 'Produk tersimpan di Supabase!' : 'Produk digital baru dipublikasikan!');
+        }
+
+        function togglePaymentSettingsModal() {
+            const modal = document.getElementById('payment-settings-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                renderPaymentSettingsMethods();
+                document.getElementById('set-account-name').value = paymentConfig.accountName;
+                document.getElementById('set-qris-name').value = paymentConfig.qrisMerchantName;
+                const bca = paymentConfig.methods.find(m => m.id === 'bca');
+                const other = paymentConfig.methods.find(m => m.id === 'bank_lain');
+                const ewallet = paymentConfig.methods.find(m => m.id === 'ewallet');
+                if (bca) document.getElementById('set-bca-number').value = bca.targetNumber;
+                if (other) document.getElementById('set-other-bank').value = other.targetNumber;
+                if (ewallet) document.getElementById('set-ewallet-number').value = ewallet.targetNumber;
+            }
+            modal.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        function toggleGatewayApiInput() {
+            const mode = document.querySelector('input[name="gateway_mode"]:checked').value;
+            const apiBox = document.getElementById('gateway-api-box');
+            if (mode === 'gateway') {
+                apiBox.classList.remove('hidden');
+            } else {
+                apiBox.classList.add('hidden');
+            }
+        }
+
+        function renderPaymentSettingsMethods() {
+            const container = document.getElementById('settings-methods-container');
+            container.innerHTML = paymentConfig.methods.map(m => `
+                <div class="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" id="enable-method-${m.id}" ${m.enabled ? 'checked' : ''} class="rounded text-brand-600 focus:ring-brand-500">
+                        <span class="text-xs font-semibold text-slate-800 truncate">${m.name}</span>
+                    </label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[11px] text-slate-500">Admin:</span>
+                        <input type="number" id="fee-method-${m.id}" value="${m.fee}" min="0" step="500"
+                               class="w-20 px-2 py-1 text-xs font-mono bg-white border border-slate-200 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function savePaymentSettings(event) {
+            event.preventDefault();
+            const selectedMode = document.querySelector('input[name="gateway_mode"]:checked').value;
+            paymentConfig.mode = selectedMode;
+            paymentConfig.gatewayKey = document.getElementById('set-gateway-key').value.trim();
+            paymentConfig.accountName = document.getElementById('set-account-name').value.trim() || 'Kreator Digital';
+            paymentConfig.qrisMerchantName = document.getElementById('set-qris-name').value.trim().toUpperCase() || 'MERCHANT DIGITAL';
+
+            const bcaVal = document.getElementById('set-bca-number').value.trim();
+            const otherVal = document.getElementById('set-other-bank').value.trim();
+            const ewalletVal = document.getElementById('set-ewallet-number').value.trim();
+
+            paymentConfig.methods.forEach(m => {
+                const checkbox = document.getElementById(`enable-method-${m.id}`);
+                const feeInput = document.getElementById(`fee-method-${m.id}`);
+                if (checkbox) m.enabled = checkbox.checked;
+                if (feeInput) m.fee = Math.max(0, parseInt(feeInput.value, 10) || 0);
+
+                if (m.id === 'bca' && bcaVal) m.targetNumber = bcaVal;
+                if (m.id === 'bank_lain' && otherVal) m.targetNumber = otherVal;
+                if (m.id === 'ewallet' && ewalletVal) m.targetNumber = ewalletVal;
+            });
+
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient
+                    .from('payment_settings')
+                    .upsert([{ id: 'default', config: paymentConfig, updated_at: new Date().toISOString() }]);
+            }
+
+            if (!document.getElementById('view-checkout').classList.contains('hidden')) {
+                renderCheckoutPaymentMethods();
+                updateCheckoutSummary();
+            }
+
+            togglePaymentSettingsModal();
+            showToast(isSupabaseConnected ? 'Pengaturan pembayaran tersimpan di Supabase!' : 'Pengaturan pembayaran berhasil disimpan!');
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            renderProducts();
+            lucide.createIcons();
+            await initSupabase();
         });
     </script>
 </body>
