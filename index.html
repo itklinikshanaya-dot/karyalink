@@ -1313,6 +1313,8 @@
         }
 
         function disconnectSupabase() {
+            window.localStorage.removeItem('sb_url');
+            window.localStorage.removeItem('sb_key');
             window.sessionStorage.removeItem('sb_url');
             window.sessionStorage.removeItem('sb_key');
             supabaseClient = null;
