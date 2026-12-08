@@ -861,18 +861,38 @@
                     <button type="button" onclick="disconnectSupabase()" class="text-xs font-semibold text-rose-600 hover:underline">
                         Putuskan & Kembali ke Demo
                     </button>
-                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition flex items-center gap-1.5">
-                        <i data-lucide="plug" class="w-3.5 h-3.5"></i>
-                        <span>Hubungkan & Muat Data</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="testSupabaseTables()" class="px-3.5 py-2 text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                            <span>Tes Tabel</span>
+                        </button>
+                        <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+                            <span>Hubungkan & Muat Data</span>
+                        </button>
+                    </div>
                 </div>
+                <p id="sb-test-result" class="hidden text-xs font-medium p-3 rounded-xl border"></p>
             </form>
 
+            <div class="bg-slate-900 text-slate-100 p-4 rounded-2xl space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-emerald-400">Skrip SQL Setup Tabel Supabase</span>
+                    <button type="button" onclick="copySqlSetupSnippet()" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-lg border border-slate-700 transition flex items-center gap-1">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Salin SQL Lengkap</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Jalankan skrip dari file <strong>supabase_schema.sql</strong> (atau klik tombol salin di atas) di menu <strong>SQL Editor → New Query</strong> dashboard Supabase Anda untuk membuat tabel <code class="text-brand-300">creators</code>, <code class="text-brand-300">products</code>, <code class="text-brand-300">payment_settings</code>, dan <code class="text-brand-300">orders</code>.
+                </p>
+            </div>
+
             <div class="bg-brand-50/70 p-4 rounded-2xl border border-brand-100 text-xs text-slate-700 space-y-1.5">
-                <p class="font-bold text-brand-900">Cara Deploy ke Vercel:</p>
+                <p class="font-bold text-brand-900">Cara Deploy Permanen ke Vercel:</p>
                 <ol class="list-decimal list-inside space-y-1 text-slate-600">
-                    <li>Jalankan skrip <strong>supabase_schema.sql</strong> di menu <strong>SQL Editor</strong> dashboard Supabase Anda.</li>
-                    <li>Simpan halaman ini sebagai file <strong>index.html</strong>, lalu upload ke GitHub dan hubungkan ke <strong>Vercel</strong>.</li>
+                    <li>Isi <strong>DEFAULT_SUPABASE_URL</strong> dan <strong>DEFAULT_SUPABASE_ANON_KEY</strong> di baris awal skrip <strong>index.html</strong> agar semua pembeli otomatis terhubung ke Supabase Anda.</li>
+                    <li>Simpan sebagai <strong>index.html</strong>, upload ke GitHub, lalu deploy di <strong>Vercel</strong>.</li>
                 </ol>
             </div>
         </div>
@@ -1088,21 +1108,21 @@
 
     <script>
         // ==========================================
-        // 0. KONFIGURASI SUPABASE (ISI UNTUK VERCEL)
+        // 0. KONFIGURASI KONEKSI SUPABASE
         // ==========================================
-        const DEFAULT_SUPABASE_URL = 'https://hmocthqrreihyxcdgfcw.supabase.co';
-        const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_DuECQlrsGF0VPwOGYob6BQ_teNmk3NE';
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_ANON_KEY = '';
 
         let supabaseClient = null;
         let isSupabaseConnected = false;
 
         function getSupabaseConfig() {
-            const savedUrl = window.sessionStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL;
-            const savedKey = window.sessionStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY;
-            return { url: savedUrl, key: savedKey };
+            const url = window.localStorage.getItem('sb_url') || window.sessionStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL;
+            const key = window.localStorage.getItem('sb_key') || window.sessionStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+            return { url, key };
         }
 
-        async function initSupabase() {
+        async function initSupabase(slugToResolve = null) {
             const { url, key } = getSupabaseConfig();
             if (!url || !key || !window.supabase) {
                 updateSupabaseStatusUI(false);
@@ -1110,6 +1130,36 @@
             }
             try {
                 supabaseClient = window.supabase.createClient(url, key);
+
+                // Jika link pembeli dibuka dengan ?creator=slug, cari creator_id dari Supabase terlebih dahulu
+                if (slugToResolve) {
+                    const { data: slugCreator } = await supabaseClient
+                        .from('creators')
+                        .select('*')
+                        .eq('slug', slugToResolve.toLowerCase())
+                        .maybeSingle();
+
+                    if (slugCreator) {
+                        CREATOR_ID = slugCreator.id;
+                        creatorProfile = {
+                            id: slugCreator.id,
+                            slug: slugCreator.slug,
+                            name: slugCreator.name,
+                            tagline: slugCreator.tagline || creatorProfile.tagline,
+                            bio: slugCreator.bio || creatorProfile.bio,
+                            avatarUrl: slugCreator.avatar_url || creatorProfile.avatarUrl,
+                            bannerTheme: slugCreator.banner_theme || 'indigo',
+                            instagramUrl: slugCreator.instagram_url || '',
+                            youtubeUrl: slugCreator.youtube_url || '',
+                            websiteUrl: slugCreator.website_url || '',
+                            verified: true,
+                            email: slugCreator.creator_email || creatorProfile.email,
+                            password: slugCreator.creator_password || creatorProfile.password
+                        };
+                        applyCreatorProfileToUI();
+                    }
+                }
+
                 const { data: prodData, error: prodErr } = await supabaseClient
                     .from('products')
                     .select('*')
@@ -1224,11 +1274,42 @@
                 showToast('Masukkan Project URL dan Anon Public Key Supabase.');
                 return;
             }
+            window.localStorage.setItem('sb_url', url);
+            window.localStorage.setItem('sb_key', key);
             window.sessionStorage.setItem('sb_url', url);
             window.sessionStorage.setItem('sb_key', key);
             await initSupabase();
+            if (isSupabaseConnected) {
+                renderCreatorProductsList();
+                await loadCreatorOrders();
+            }
             toggleSupabaseModal();
-            showToast(isSupabaseConnected ? 'Berhasil terhubung ke database Supabase!' : 'Gagal terhubung. Periksa URL/Key atau tabel SQL.');
+            showToast(isSupabaseConnected ? 'Berhasil terhubung ke database Supabase!' : 'Gagal terhubung. Periksa URL/Key atau jalankan supabase_schema.sql.');
+        }
+
+        async function testSupabaseTables() {
+            const url = document.getElementById('sb-url-input').value.trim();
+            const key = document.getElementById('sb-key-input').value.trim();
+            if (!url || !key || !window.supabase) {
+                showToast('Isi Project URL & Anon Key terlebih dahulu.');
+                return;
+            }
+            try {
+                const tempClient = window.supabase.createClient(url, key);
+                const tables = ['creators', 'products', 'payment_settings', 'orders'];
+                const missing = [];
+                for (const tbl of tables) {
+                    const { error } = await tempClient.from(tbl).select('*').limit(1);
+                    if (error) missing.push(`${tbl} (${error.message})`);
+                }
+                if (missing.length === 0) {
+                    showToast('Semua 4 tabel Supabase siap & terhubung sempurna!');
+                } else {
+                    showToast('Tabel bermasalah: ' + missing[0]);
+                }
+            } catch (err) {
+                showToast('Gagal menguji koneksi: ' + err.message);
+            }
         }
 
         function disconnectSupabase() {
@@ -1239,6 +1320,99 @@
             updateSupabaseStatusUI(false);
             toggleSupabaseModal();
             showToast('Koneksi Supabase diputus (kembali ke mode demo).');
+        }
+
+        async function testSupabaseTables() {
+            const url = document.getElementById('sb-url-input').value.trim();
+            const key = document.getElementById('sb-key-input').value.trim();
+            const resultEl = document.getElementById('sb-test-result');
+            resultEl.classList.remove('hidden');
+
+            if (!url || !key) {
+                resultEl.textContent = 'Isi Project URL dan Anon Public Key terlebih dahulu.';
+                resultEl.className = 'text-xs font-medium p-3 rounded-xl border bg-amber-50 text-amber-800 border-amber-200';
+                return;
+            }
+
+            try {
+                const tempClient = window.supabase.createClient(url, key);
+                const tables = ['creators', 'products', 'payment_settings', 'orders'];
+                const missing = [];
+                for (const tbl of tables) {
+                    const { error } = await tempClient.from(tbl).select('*').limit(1);
+                    if (error) missing.push(`${tbl} (${error.message})`);
+                }
+                if (missing.length === 0) {
+                    resultEl.textContent = 'Sukses! Semua 4 tabel (creators, products, payment_settings, orders) siap digunakan.';
+                    resultEl.className = 'text-xs font-semibold p-3 rounded-xl border bg-emerald-50 text-emerald-800 border-emerald-200';
+                } else {
+                    resultEl.textContent = 'Tabel belum siap: ' + missing.join(', ') + '. Jalankan supabase_schema.sql di SQL Editor Supabase.';
+                    resultEl.className = 'text-xs font-medium p-3 rounded-xl border bg-rose-50 text-rose-700 border-rose-200';
+                }
+            } catch (err) {
+                resultEl.textContent = 'Gagal menghubungi Supabase: ' + err.message;
+                resultEl.className = 'text-xs font-medium p-3 rounded-xl border bg-rose-50 text-rose-700 border-rose-200';
+            }
+        }
+
+        function copySqlSetupSnippet() {
+            const sqlSnippet = `-- Jalankan di SQL Editor Supabase
+create table if not exists public.creators (
+  id text primary key default 'creator-1',
+  slug text unique not null default 'ardianpratama',
+  name text not null,
+  tagline text,
+  bio text,
+  avatar_url text,
+  banner_theme text default 'indigo',
+  instagram_url text,
+  youtube_url text,
+  website_url text,
+  creator_email text unique not null default 'ardian@karyadigital.id',
+  creator_password text not null default 'Admin123!',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+create table if not exists public.products (
+  id text primary key,
+  creator_id text not null default 'creator-1' references public.creators(id) on delete cascade,
+  title text not null,
+  category text not null,
+  badge text,
+  price integer not null default 0,
+  original_price integer,
+  rating numeric(3,1) default 5.0,
+  sales integer default 0,
+  image text,
+  short_desc text,
+  description text,
+  features jsonb default '[]'::jsonb,
+  format text,
+  size text,
+  download_url text,
+  is_published boolean not null default true,
+  reviews jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+create table if not exists public.payment_settings (
+  creator_id text primary key default 'creator-1' references public.creators(id) on delete cascade,
+  config jsonb not null,
+  updated_at timestamptz default now()
+);
+create table if not exists public.orders (
+  invoice_id text primary key,
+  creator_id text not null default 'creator-1' references public.creators(id) on delete cascade,
+  product_id text references public.products(id) on delete set null,
+  product_title text not null,
+  buyer_name text not null,
+  buyer_phone text not null,
+  buyer_email text not null,
+  payment_method text not null,
+  total_amount integer not null,
+  status text not null default 'PENDING',
+  created_at timestamptz default now()
+);`;
+            copyToClipboard(sqlSnippet, 'Skrip SQL tabel Supabase berhasil disalin!');
         }
 
         // ==========================================
@@ -1856,6 +2030,14 @@
             paymentConfig.accountName = name;
             paymentConfig.qrisMerchantName = name.toUpperCase() + ' STORE';
             products = [];
+
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient.from('payment_settings').upsert({
+                    creator_id: CREATOR_ID,
+                    config: paymentConfig,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'creator_id' });
+            }
 
             isCreatorAuthenticated = true;
             window.sessionStorage.setItem('creator_auth', 'true');
@@ -2607,7 +2789,7 @@
 
             applyCreatorProfileToUI();
             renderProducts();
-            await initSupabase();
+            await initSupabase(slugParam);
 
             if (modeParam === 'creator') {
                 if (isCreatorAuthenticated) {
