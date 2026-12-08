@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Supabase JS SDK v2 (CDN untuk Static Deployment di Vercel) -->
+    <!-- Supabase JS SDK v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       tailwind.config = {
@@ -36,14 +36,13 @@
       }
     </script>
     <style>
-        /* Custom scrollbar & smooth transitions */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        
+
         @keyframes fadeSlideUp {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -53,7 +52,7 @@
 </head>
 <body class="bg-[#F8FAFC] text-slate-800 antialiased selection:bg-brand-600 selection:text-white min-h-screen flex flex-col">
 
-    <!-- TOP CREATOR BAR (Floating Glass Header) -->
+    <!-- TOP NAVIGATION BAR (Pemisah Halaman Pembeli & Halaman Kreator) -->
     <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800/80 shadow-sm">
         <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
             <div onclick="showStorefront()" class="flex items-center gap-2 text-xs sm:text-sm text-slate-300 cursor-pointer hover:text-white transition">
@@ -63,24 +62,20 @@
                 </span>
                 <span class="font-display font-bold tracking-tight text-white">KaryaDigital<span class="text-brand-400">.id</span></span>
                 <span class="hidden sm:inline text-slate-500">/</span>
-                <span class="hidden sm:inline text-slate-400 text-xs">Etalase Kreator</span>
+                <span id="header-role-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">Link Pembeli</span>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <button onclick="toggleSupabaseModal()" id="btn-supabase-status" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95" title="Konfigurasi Database Supabase">
-                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                    <span class="hidden md:inline" id="supabase-status-label">Supabase: Demo</span>
+                <button id="btn-share-buyer-link" onclick="copyBioLink()" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5 text-brand-400"></i>
+                    <span class="hidden sm:inline">Bagikan Link</span>
                 </button>
-                <button onclick="copyBioLink()" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95">
-                    <i data-lucide="link" class="w-3.5 h-3.5 text-brand-400"></i>
-                    <span class="hidden sm:inline">Salin Link</span>
+                <button id="btn-switch-creator" onclick="openCreatorAuthOrDashboard()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-brand-600/20 active:scale-95">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+                    <span>Halaman Kreator</span>
                 </button>
-                <button onclick="togglePaymentSettingsModal()" class="inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95">
-                    <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Pembayaran</span>
-                </button>
-                <button onclick="toggleDashboardModal()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-brand-600/20 active:scale-95">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Produk Baru</span>
+                <button id="btn-switch-buyer" onclick="switchToBuyerMode()" class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-emerald-600/20 active:scale-95">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Lihat Link Pembeli</span>
                 </button>
             </div>
         </div>
@@ -89,33 +84,118 @@
     <!-- MAIN CONTAINER -->
     <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-24">
 
-        <!-- VIEW 1: BIO LINK STOREFRONT (HALAMAN UTAMA) -->
+        <!-- VIEW 0: HALAMAN KREATOR (DASHBOARD TERPISAH) -->
+        <div id="view-creator-dashboard" class="hidden space-y-6 animate-view">
+            <!-- Creator Dashboard Header -->
+            <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 px-2.5 py-1 rounded-lg">
+                            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Mode Kreator / Admin
+                        </span>
+                        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">Dashboard Kreator</h1>
+                        <p class="text-xs sm:text-sm text-slate-500">Kelola profil header, produk digital, metode pembayaran, dan pesanan pembeli.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="toggleHeaderSettingsModal()" class="inline-flex items-center gap-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 px-3 py-2 rounded-xl transition text-xs font-bold border border-brand-200">
+                            <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                            <span>Header & Profil</span>
+                        </button>
+                        <button onclick="toggleSupabaseModal()" id="btn-supabase-status" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-amber-700 px-3 py-2 rounded-xl transition text-xs font-bold border border-slate-200">
+                            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                            <span id="supabase-status-label">Supabase: Demo</span>
+                        </button>
+                        <button onclick="togglePaymentSettingsModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl transition text-xs font-bold shadow-sm">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                            <span>Setting Pembayaran</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Link Pembeli Khusus untuk Dibagikan -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">URL Link Pembeli (Untuk Bio Instagram / TikTok)</span>
+                        <p id="creator-share-url-text" class="text-xs sm:text-sm font-mono font-bold text-brand-600 truncate mt-0.5">https://karyadigital.vercel.app/?mode=buyer</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="copyBioLink()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Link Pembeli</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Statistik Kreator -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-brand-50/60 border border-brand-100">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Total Produk</span>
+                        <span id="stat-total-products" class="font-display text-xl sm:text-2xl font-extrabold text-brand-700 mt-0.5 block">4</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Pesanan Masuk</span>
+                        <span id="stat-total-orders" class="font-display text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5 block">0</span>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-100">
+                        <span class="text-[11px] font-semibold text-slate-500 block">Estimasi Omzet</span>
+                        <span id="stat-total-revenue" class="font-display text-base sm:text-xl font-extrabold text-amber-700 mt-0.5 block">Rp 0</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daftar Produk Kreator -->
+            <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Daftar Produk Digital Anda</h2>
+                    <button onclick="toggleDashboardModal()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl transition text-xs font-bold shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Tambah Produk</span>
+                    </button>
+                </div>
+                <div id="creator-products-list" class="divide-y divide-slate-100">
+                    <!-- Rendered by JS -->
+                </div>
+            </section>
+
+            <!-- Riwayat Pesanan Pembeli -->
+            <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-bold text-base sm:text-lg text-slate-900">Pesanan Terbaru dari Pembeli</h2>
+                    <button onclick="loadCreatorOrders()" class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang
+                    </button>
+                </div>
+                <div id="creator-orders-list" class="space-y-2.5">
+                    <p class="text-xs text-slate-400 text-center py-6">Belum ada transaksi pembeli masuk.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- VIEW 1: BIO LINK STOREFRONT (HALAMAN LINK PEMBELI) -->
         <div id="view-storefront" class="space-y-6 animate-view">
             
             <!-- Creator Profile Card with Cover Banner -->
             <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden relative">
-                <!-- Decorative Gradient Banner -->
-                <div class="h-24 sm:h-28 w-full bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 relative overflow-hidden">
+                <div id="storefront-banner-bg" class="h-24 sm:h-28 w-full bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 relative overflow-hidden transition-all duration-300">
                     <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 16px 16px;"></div>
                     <div class="absolute -bottom-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-xl"></div>
                 </div>
 
                 <div class="px-5 sm:px-7 pb-6 text-center relative">
-                    <!-- Avatar overlapping banner -->
                     <div class="relative inline-block -mt-12 sm:-mt-14">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80" 
+                        <img id="storefront-creator-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80" 
                              onerror="this.src='https://placehold.co/240x240/4f46e5/ffffff?text=AP'"
                              alt="Foto Profil Kreator" 
                              class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg mx-auto bg-white">
-                        <span class="absolute bottom-1 right-1 bg-brand-600 text-white p-1.5 rounded-full shadow-md border-2 border-white" title="Kreator Terverifikasi">
+                        <span id="storefront-verified-badge" class="absolute bottom-1 right-1 bg-brand-600 text-white p-1.5 rounded-full shadow-md border-2 border-white" title="Kreator Terverifikasi">
                             <i data-lucide="badge-check" class="w-4 h-4"></i>
                         </span>
                     </div>
                     
                     <div class="mt-3 space-y-1.5">
-                        <h1 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Ardian Pratama</h1>
-                        <p class="text-xs sm:text-sm font-semibold text-brand-600">Product Designer & Digital Notion Creator</p>
-                        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed pt-0.5">
+                        <h1 id="storefront-creator-name" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Ardian Pratama</h1>
+                        <p id="storefront-creator-tagline" class="text-xs sm:text-sm font-semibold text-brand-600">Product Designer & Digital Notion Creator</p>
+                        <p id="storefront-creator-bio" class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed pt-0.5">
                             Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.
                         </p>
                     </div>
@@ -123,11 +203,11 @@
                     <!-- Trust Metrics Strip -->
                     <div class="grid grid-cols-3 divide-x divide-slate-100 max-w-sm mx-auto mt-5 py-3 px-2 bg-slate-50/90 rounded-2xl border border-slate-200/60">
                         <div>
-                            <span class="font-display font-extrabold text-sm sm:text-base text-slate-900 block">1.450+</span>
+                            <span id="storefront-stat-sold" class="font-display font-extrabold text-sm sm:text-base text-slate-900 block">1.450+</span>
                             <span class="text-[11px] text-slate-500 font-medium">Terjual</span>
                         </div>
                         <div>
-                            <span class="font-display font-extrabold text-sm sm:text-base text-slate-900 flex items-center justify-center gap-1">
+                            <span id="storefront-stat-rating" class="font-display font-extrabold text-sm sm:text-base text-slate-900 flex items-center justify-center gap-1">
                                 4.9 <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
                             </span>
                             <span class="text-[11px] text-slate-500 font-medium">Rating Ulasan</span>
@@ -140,13 +220,13 @@
 
                     <!-- Social Links -->
                     <div class="flex items-center justify-center gap-2.5 mt-4">
-                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka Instagram @ardian.design')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                        <a id="storefront-link-ig" href="#social" onclick="openSocialLink(event, 'instagram')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
                             <i data-lucide="instagram" class="w-4 h-4"></i>
                         </a>
-                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka YouTube KaryaDigital')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                        <a id="storefront-link-yt" href="#social" onclick="openSocialLink(event, 'youtube')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
                             <i data-lucide="youtube" class="w-4 h-4"></i>
                         </a>
-                        <a href="#social" onclick="event.preventDefault(); showToast('Membuka Portofolio Web')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
+                        <a id="storefront-link-web" href="#social" onclick="openSocialLink(event, 'website')" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 flex items-center justify-center text-slate-600 transition">
                             <i data-lucide="globe" class="w-4 h-4"></i>
                         </a>
                     </div>
@@ -185,15 +265,12 @@
 
         <!-- VIEW 2: HALAMAN DESKRIPSI DETAIL PRODUK -->
         <div id="view-product-detail" class="hidden space-y-5 animate-view">
-            <!-- Back Button -->
             <button onclick="showStorefront()" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm transition active:scale-95">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span>Kembali ke Etalase</span>
             </button>
 
-            <!-- Product Detail Card -->
             <article class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200/80">
-                <!-- Product Hero Image -->
                 <div class="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden">
                     <img id="detail-image" src="" alt="Preview Produk" class="w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent"></div>
@@ -207,9 +284,7 @@
                     </div>
                 </div>
 
-                <!-- Product Body Content -->
                 <div class="p-5 sm:p-8 space-y-6">
-                    <!-- Title & Meta -->
                     <div class="space-y-3">
                         <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
                             <span class="inline-flex items-center gap-1 text-amber-600 font-bold bg-amber-50 border border-amber-200/60 px-2.5 py-0.5 rounded-lg">
@@ -228,7 +303,6 @@
                             Judul Produk Digital
                         </h2>
 
-                        <!-- Price Block -->
                         <div class="flex items-baseline gap-3 pt-1">
                             <span id="detail-price" class="font-display text-2xl sm:text-3xl font-extrabold text-brand-600">Rp 99.000</span>
                             <span id="detail-original-price" class="text-sm text-slate-400 line-through font-medium">Rp 199.000</span>
@@ -238,7 +312,6 @@
 
                     <hr class="border-slate-100">
 
-                    <!-- Full Description -->
                     <div class="space-y-3">
                         <h3 class="font-display font-bold text-base text-slate-900">Deskripsi Lengkap Produk</h3>
                         <p id="detail-description" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
@@ -246,7 +319,6 @@
                         </p>
                     </div>
 
-                    <!-- What You Get (Checklist) -->
                     <div class="bg-gradient-to-br from-slate-50 to-indigo-50/30 rounded-2xl p-5 border border-slate-200/80 space-y-3">
                         <h3 class="font-display font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
                             <i data-lucide="package-check" class="w-5 h-5 text-brand-600"></i>
@@ -257,7 +329,6 @@
                         </ul>
                     </div>
 
-                    <!-- File Specifications -->
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70">
                             <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Format File</span>
@@ -273,7 +344,6 @@
                         </div>
                     </div>
 
-                    <!-- Buyer Testimonials -->
                     <div class="space-y-3">
                         <h3 class="font-display font-bold text-base text-slate-900">Ulasan Pembeli Terverifikasi</h3>
                         <div id="detail-reviews" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -281,7 +351,6 @@
                         </div>
                     </div>
 
-                    <!-- CTA Action Button (Desktop Inline) -->
                     <div class="pt-2 hidden sm:block">
                         <button onclick="openCheckout()" class="w-full py-4 px-6 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2 text-base">
                             <span>Beli Sekarang & Akses Instan</span>
@@ -415,7 +484,6 @@
         <div id="view-payment-invoice" class="hidden space-y-6 animate-view">
             <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center space-y-6">
                 
-                <!-- Status Header -->
                 <div id="invoice-pending-header" class="space-y-2">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
@@ -427,7 +495,6 @@
                     </p>
                 </div>
 
-                <!-- Total Amount Box -->
                 <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 max-w-md mx-auto">
                     <span class="text-xs text-slate-500 block">Total yang harus dibayar</span>
                     <div class="flex items-center justify-center gap-2 mt-1">
@@ -444,7 +511,6 @@
                 <!-- Dynamic Payment Instruction Area (QRIS vs VA) -->
                 <div id="instruction-qris" class="space-y-4 max-w-sm mx-auto">
                     <div class="p-5 bg-white border-2 border-slate-200 rounded-3xl shadow-inner inline-block">
-                        <!-- Generated Clean SVG QR Code -->
                         <svg class="w-48 h-48 mx-auto text-slate-900" viewBox="0 0 100 100" fill="currentColor">
                             <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
                             <rect x="17" y="17" width="11" height="11" rx="1"/>
@@ -500,7 +566,7 @@
                     </button>
                 </div>
 
-                <!-- SUCCESS & INSTANT DOWNLOAD ACCESS (Hidden until paid) -->
+                <!-- SUCCESS & INSTANT DOWNLOAD ACCESS -->
                 <div id="payment-success-box" class="hidden max-w-md mx-auto bg-emerald-50 border border-emerald-200 rounded-3xl p-6 space-y-4 text-center animate-view">
                     <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                         <i data-lucide="party-popper" class="w-7 h-7"></i>
@@ -535,6 +601,132 @@
         <p>© 2026 <strong class="text-slate-600">KaryaDigital.id</strong> • Platform Bio Link & Jualan Produk Digital Instan</p>
     </footer>
 
+    <!-- MODAL: PENGATURAN HEADER & PROFIL KREATOR -->
+    <div id="header-settings-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Pengaturan Header & Profil Kreator</h3>
+                        <p class="text-xs text-slate-500">Sesuaikan tampilan profil atas pada halaman link pembeli Anda.</p>
+                    </div>
+                </div>
+                <button onclick="toggleHeaderSettingsModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveHeaderSettings(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kreator / Brand *</label>
+                        <input type="text" id="hdr-name-input" required placeholder="Ardian Pratama"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Profesi / Tagline Singkat *</label>
+                        <input type="text" id="hdr-tagline-input" required placeholder="Product Designer & Digital Creator"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Bio Singkat *</label>
+                    <textarea id="hdr-bio-input" rows="2" required placeholder="Ceritakan singkat nilai utama produk digital Anda..."
+                              class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Foto Profil / Avatar</label>
+                        <input type="url" id="hdr-avatar-input" placeholder="https://..."
+                               class="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Warna Tema Banner Header</label>
+                        <select id="hdr-theme-input" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="indigo">Indigo & Violet (Default)</option>
+                            <option value="emerald">Emerald & Teal (Segar)</option>
+                            <option value="rose">Rose & Amber (Hangat)</option>
+                            <option value="slate">Dark Slate & Charcoal (Elegan)</option>
+                            <option value="sky">Sky Blue & Cyan (Modern)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">Tautan Media Sosial & Keamanan</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Instagram URL</label>
+                            <input type="url" id="hdr-ig-input" placeholder="https://instagram.com/..."
+                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">YouTube URL</label>
+                            <input type="url" id="hdr-yt-input" placeholder="https://youtube.com/..."
+                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Website / Portofolio</label>
+                            <input type="url" id="hdr-web-input" placeholder="https://..."
+                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between gap-3">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="hdr-verified-input" checked class="rounded text-brand-600 focus:ring-brand-500">
+                            <span class="text-xs font-semibold text-slate-700">Tampilkan Lencana Terverifikasi</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-600">PIN Kreator:</span>
+                            <input type="text" id="hdr-pin-input" maxlength="8" required value="1234"
+                                   class="w-20 px-2.5 py-1 text-xs font-mono text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="toggleHeaderSettingsModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Perubahan Header</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: VERIFIKASI PIN KREATOR -->
+    <div id="creator-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+                <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Masuk Halaman Kreator</h3>
+                <p class="text-xs text-slate-500 mt-1">Masukkan PIN Kreator untuk mengelola produk & pembayaran. <br><span class="text-slate-400">(PIN Default Demo: <strong>1234</strong>)</span></p>
+            </div>
+            <form onsubmit="verifyCreatorPin(event)" class="space-y-3">
+                <input type="password" id="creator-pin-input" maxlength="8" required placeholder="••••"
+                       class="w-full px-4 py-2.5 text-center font-mono text-lg tracking-widest bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeCreatorPinModal()" class="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition">
+                        Buka Dashboard
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL: KONFIGURASI SUPABASE & PANDUAN DEPLOY VERCEL -->
     <div id="supabase-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
@@ -544,8 +736,8 @@
                         <i data-lucide="database" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="font-display font-bold text-lg text-slate-900">Koneksi Supabase & Deploy Vercel</h3>
-                        <p class="text-xs text-slate-500">Hubungkan database cloud gratis agar produk, pesanan & setting tersimpan permanen.</p>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Integrasi Supabase & Vercel</h3>
+                        <p class="text-xs text-slate-500">Hubungkan database PostgreSQL Supabase untuk menyimpan data permanen.</p>
                     </div>
                 </div>
                 <button onclick="toggleSupabaseModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition">
@@ -553,103 +745,39 @@
                 </button>
             </div>
 
-            <!-- Form Kredensial Supabase -->
             <form onsubmit="saveSupabaseCredentials(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">1. Kredensial Project Supabase</span>
-                    <span id="modal-db-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Mode Lokal / Demo</span>
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Kredensial Proyek Supabase</span>
+                    <span id="modal-db-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Mode Demo</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Project URL (SUPABASE_URL)</label>
-                        <input type="url" id="sb-url-input" placeholder="https://xyzcompany.supabase.co"
-                               class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                        <input type="url" id="sb-url-input" placeholder="https://xxxx.supabase.co"
+                               class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Anon Public Key (SUPABASE_ANON_KEY)</label>
-                        <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                               class="w-full px-3.5 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+                        <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIs..."
+                               class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button type="button" onclick="disconnectSupabase()" class="text-xs font-semibold text-rose-600 hover:underline">
-                        Putuskan / Reset ke Mode Demo
+                        Putuskan & Kembali ke Demo
                     </button>
-                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
-                        <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
-                        <span>Hubungkan & Sinkronkan Data</span>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition flex items-center gap-1.5">
+                        <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+                        <span>Hubungkan & Muat Data</span>
                     </button>
                 </div>
             </form>
 
-            <!-- SQL Schema Setup untuk Supabase -->
-            <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">2. Jalankan SQL Ini di Supabase SQL Editor</span>
-                    <button type="button" onclick="copySupabaseSQL()" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg transition">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>Salin SQL</span>
-                    </button>
-                </div>
-                <pre id="supabase-sql-code" class="bg-slate-900 text-slate-200 p-3.5 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed max-h-44">-- Jalankan sekali di SQL Editor Supabase Anda
-create table if not exists products (
-  id text primary key,
-  title text not null,
-  category text not null,
-  badge text,
-  price integer not null,
-  original_price integer,
-  rating numeric default 5.0,
-  sales integer default 0,
-  image text,
-  short_desc text,
-  description text,
-  features jsonb default '[]'::jsonb,
-  format text,
-  size text,
-  reviews jsonb default '[]'::jsonb,
-  created_at timestamptz default now()
-);
-
-create table if not exists payment_settings (
-  id text primary key default 'default',
-  config jsonb not null,
-  updated_at timestamptz default now()
-);
-
-create table if not exists orders (
-  invoice_id text primary key,
-  product_id text,
-  product_title text,
-  buyer_name text,
-  buyer_phone text,
-  buyer_email text,
-  payment_method text,
-  total_amount integer,
-  status text default 'PENDING',
-  created_at timestamptz default now()
-);
-
--- Aktifkan akses publik (RLS Policy untuk aplikasi klien)
-alter table products enable row level security;
-alter table payment_settings enable row level security;
-alter table orders enable row level security;
-
-create policy "Public access products" on products for all using (true) with check (true);
-create policy "Public access settings" on payment_settings for all using (true) with check (true);
-create policy "Public access orders" on orders for all using (true) with check (true);</pre>
-            </div>
-
-            <!-- Panduan Singkat Upload ke Vercel -->
-            <div class="bg-brand-50/70 border border-brand-200/70 rounded-2xl p-4 space-y-1.5 text-xs text-slate-700">
-                <p class="font-bold text-brand-900 flex items-center gap-1.5">
-                    <i data-lucide="rocket" class="w-4 h-4 text-brand-600"></i>
-                    <span>Cara Upload ke Vercel (Gratis):</span>
-                </p>
+            <div class="bg-brand-50/70 p-4 rounded-2xl border border-brand-100 text-xs text-slate-700 space-y-1.5">
+                <p class="font-bold text-brand-900">Cara Deploy ke Vercel:</p>
                 <ol class="list-decimal list-inside space-y-1 text-slate-600">
-                    <li>Simpan file ini dengan nama <code class="bg-white px-1.5 py-0.5 rounded border font-mono text-slate-800">index.html</code> ke dalam satu folder (atau push ke GitHub).</li>
-                    <li>Buka <strong>vercel.com</strong> → klik <strong>Add New Project</strong> → import repo GitHub atau drag-and-drop folder via Vercel CLI (<code class="font-mono">npx vercel</code>).</li>
-                    <li>Untuk deployment permanen tanpa input manual di browser, Anda juga bisa mengisi konstanta <code class="font-mono">DEFAULT_SUPABASE_URL</code> & <code class="font-mono">DEFAULT_SUPABASE_ANON_KEY</code> langsung di bagian atas tag <code class="font-mono">&lt;script&gt;</code> file ini.</li>
+                    <li>Jalankan skrip <strong>supabase_schema.sql</strong> di menu <strong>SQL Editor</strong> dashboard Supabase Anda.</li>
+                    <li>Simpan halaman ini sebagai file <strong>index.html</strong>, lalu upload ke GitHub dan hubungkan ke <strong>Vercel</strong>.</li>
                 </ol>
             </div>
         </div>
@@ -727,6 +855,20 @@ create policy "Public access orders" on orders for all using (true) with check (
                            class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL File / Link Akses Produk</label>
+                        <input type="url" id="new-prod-download-url" placeholder="https://notion.so/... atau https://drive.google.com/..."
+                               class="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-prod-published" checked class="rounded text-brand-600 focus:ring-brand-500">
+                            <span class="text-xs font-semibold text-slate-700">Publikasikan langsung ke Pembeli</span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="toggleDashboardModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
                         Batal
@@ -779,7 +921,6 @@ create policy "Public access orders" on orders for all using (true) with check (
                         </label>
                     </div>
 
-                    <!-- Optional API Key Box when Gateway selected -->
                     <div id="gateway-api-box" class="hidden pt-2 space-y-2">
                         <label class="block text-xs font-semibold text-slate-700">Server Key / API Key Payment Gateway</label>
                         <input type="password" id="set-gateway-key" placeholder="SB-Mid-server-xxxxxxxxxxxx"
@@ -844,7 +985,7 @@ create policy "Public access orders" on orders for all using (true) with check (
         </div>
     </div>
 
-    <!-- TOAST NOTIFICATION (Replaces alert()) -->
+    <!-- TOAST NOTIFICATION -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 text-xs sm:text-sm font-medium animate-view">
         <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
         <span id="toast-message">Notifikasi</span>
@@ -852,120 +993,128 @@ create policy "Public access orders" on orders for all using (true) with check (
 
     <script>
         // ==========================================
-        // 0. KONFIGURASI SUPABASE (SIAP UNTUK VERCEL)
+        // 0. KONFIGURASI SUPABASE (ISI UNTUK VERCEL)
         // ==========================================
-        // Opsional: Isi langsung URL & Anon Key Supabase Anda di bawah ini sebelum upload ke Vercel
         const DEFAULT_SUPABASE_URL = '';
         const DEFAULT_SUPABASE_ANON_KEY = '';
 
         let supabaseClient = null;
         let isSupabaseConnected = false;
 
-        function getSupabaseCreds() {
-            const savedUrl = localStorage.getItem('kd_supabase_url') || DEFAULT_SUPABASE_URL;
-            const savedKey = localStorage.getItem('kd_supabase_key') || DEFAULT_SUPABASE_ANON_KEY;
-            return { url: savedUrl.trim(), key: savedKey.trim() };
+        function getSupabaseConfig() {
+            const savedUrl = window.sessionStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL;
+            const savedKey = window.sessionStorage.getItem('sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+            return { url: savedUrl, key: savedKey };
         }
 
         async function initSupabase() {
-            const { url, key } = getSupabaseCreds();
-            const statusLabel = document.getElementById('supabase-status-label');
-            const statusBtn = document.getElementById('btn-supabase-status');
-            const modalBadge = document.getElementById('modal-db-badge');
+            const { url, key } = getSupabaseConfig();
+            if (!url || !key || !window.supabase) {
+                updateSupabaseStatusUI(false);
+                return;
+            }
+            try {
+                supabaseClient = window.supabase.createClient(url, key);
+                const { data: prodData, error: prodErr } = await supabaseClient
+                    .from('products')
+                    .select('*')
+                    .eq('creator_id', CREATOR_ID)
+                    .order('created_at', { ascending: false });
 
-            if (url && key && window.supabase) {
-                try {
-                    supabaseClient = window.supabase.createClient(url, key);
-                    // Test connection & load products
-                    const { data: remoteProducts, error: prodErr } = await supabaseClient
-                        .from('products')
-                        .select('*')
-                        .order('created_at', { ascending: false });
-
-                    if (prodErr) throw prodErr;
-
+                if (!prodErr && Array.isArray(prodData)) {
                     isSupabaseConnected = true;
-                    if (statusLabel) statusLabel.textContent = 'Supabase: Terhubung';
-                    if (statusBtn) statusBtn.className = 'inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-emerald-500/40 active:scale-95';
-                    if (modalBadge) {
-                        modalBadge.textContent = 'Terhubung ke Cloud';
-                        modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-                    }
+                    updateSupabaseStatusUI(true);
 
-                    // Sinkronkan produk dari Supabase jika sudah ada data, atau seed data awal jika kosong
-                    if (remoteProducts && remoteProducts.length > 0) {
-                        products = remoteProducts.map(row => ({
+                    if (prodData.length > 0) {
+                        products = prodData.map(row => ({
                             id: row.id,
+                            creatorId: row.creator_id || CREATOR_ID,
                             title: row.title,
                             category: row.category,
-                            badge: row.badge,
-                            price: row.price,
-                            originalPrice: row.original_price || row.price,
+                            badge: row.badge || '',
+                            price: Number(row.price) || 0,
+                            originalPrice: Number(row.original_price) || Number(row.price) || 0,
                             rating: Number(row.rating) || 5.0,
-                            sales: row.sales || 0,
-                            image: row.image,
-                            shortDesc: row.short_desc,
-                            description: row.description,
+                            sales: Number(row.sales) || 0,
+                            image: row.image || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
+                            shortDesc: row.short_desc || '',
+                            description: row.description || '',
                             features: Array.isArray(row.features) ? row.features : [],
                             format: row.format || 'File Digital',
                             size: row.size || '10 MB',
+                            downloadUrl: row.download_url || 'https://karyadigital.id/akses/file-digital',
+                            isPublished: row.is_published !== false,
                             reviews: Array.isArray(row.reviews) ? row.reviews : []
                         }));
-                    } else {
-                        // Seed initial demo products ke tabel Supabase yang masih kosong
-                        const seedPayload = products.map(p => ({
-                            id: p.id,
-                            title: p.title,
-                            category: p.category,
-                            badge: p.badge,
-                            price: p.price,
-                            original_price: p.originalPrice,
-                            rating: p.rating,
-                            sales: p.sales,
-                            image: p.image,
-                            short_desc: p.shortDesc,
-                            description: p.description,
-                            features: p.features,
-                            format: p.format,
-                            size: p.size,
-                            reviews: p.reviews
-                        }));
-                        await supabaseClient.from('products').upsert(seedPayload);
+                        renderProducts();
                     }
 
-                    // Ambil pengaturan pembayaran dari Supabase jika tersedia
-                    const { data: settingRow } = await supabaseClient
+                    const { data: settingData } = await supabaseClient
                         .from('payment_settings')
                         .select('config')
-                        .eq('id', 'default')
+                        .eq('creator_id', CREATOR_ID)
                         .maybeSingle();
 
-                    if (settingRow && settingRow.config) {
-                        paymentConfig = settingRow.config;
+                    if (settingData && settingData.config) {
+                        paymentConfig = settingData.config;
                     }
 
-                    renderProducts();
-                } catch (err) {
-                    console.warn('Supabase fallback ke mode demo:', err.message);
-                    isSupabaseConnected = false;
-                    if (statusLabel) statusLabel.textContent = 'Supabase: Error/Demo';
+                    const { data: creatorData } = await supabaseClient
+                        .from('creators')
+                        .select('*')
+                        .eq('id', CREATOR_ID)
+                        .maybeSingle();
+
+                    if (creatorData) {
+                        creatorProfile = {
+                            slug: creatorData.slug || creatorProfile.slug,
+                            name: creatorData.name || creatorProfile.name,
+                            tagline: creatorData.tagline || creatorProfile.tagline,
+                            bio: creatorData.bio || creatorProfile.bio,
+                            avatarUrl: creatorData.avatar_url || creatorProfile.avatarUrl,
+                            bannerTheme: creatorData.banner_theme || creatorProfile.bannerTheme,
+                            instagramUrl: creatorData.instagram_url || '',
+                            youtubeUrl: creatorData.youtube_url || '',
+                            websiteUrl: creatorData.website_url || '',
+                            verified: true,
+                            pin: creatorData.creator_pin || '1234'
+                        };
+                        applyCreatorProfileToUI();
+                    }
+                } else {
+                    updateSupabaseStatusUI(false);
+                }
+            } catch (e) {
+                console.error('Supabase init error:', e);
+                updateSupabaseStatusUI(false);
+            }
+        }
+
+        function updateSupabaseStatusUI(connected) {
+            const label = document.getElementById('supabase-status-label');
+            const badge = document.getElementById('modal-db-badge');
+            const btn = document.getElementById('btn-supabase-status');
+            if (connected) {
+                if (label) label.textContent = 'Supabase: Terhubung';
+                if (btn) btn.className = 'inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-2 rounded-xl transition text-xs font-bold border border-emerald-200';
+                if (badge) {
+                    badge.textContent = 'Terhubung (Live DB)';
+                    badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
                 }
             } else {
-                isSupabaseConnected = false;
-                if (statusLabel) statusLabel.textContent = 'Supabase: Demo';
-                if (statusBtn) statusBtn.className = 'inline-flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-xl transition text-xs font-medium border border-slate-700/80 active:scale-95';
-                if (modalBadge) {
-                    modalBadge.textContent = 'Mode Lokal / Demo';
-                    modalBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                if (label) label.textContent = 'Supabase: Demo';
+                if (btn) btn.className = 'inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-amber-700 px-3 py-2 rounded-xl transition text-xs font-bold border border-slate-200';
+                if (badge) {
+                    badge.textContent = 'Mode Demo';
+                    badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
                 }
             }
         }
 
         function toggleSupabaseModal() {
             const modal = document.getElementById('supabase-modal');
-            const isHidden = modal.classList.contains('hidden');
-            if (isHidden) {
-                const { url, key } = getSupabaseCreds();
+            if (modal.classList.contains('hidden')) {
+                const { url, key } = getSupabaseConfig();
                 document.getElementById('sb-url-input').value = url;
                 document.getElementById('sb-key-input').value = key;
             }
@@ -978,35 +1127,24 @@ create policy "Public access orders" on orders for all using (true) with check (
             const url = document.getElementById('sb-url-input').value.trim();
             const key = document.getElementById('sb-key-input').value.trim();
             if (!url || !key) {
-                showToast('Masukkan Project URL dan Anon Key Supabase!');
+                showToast('Masukkan Project URL dan Anon Public Key Supabase.');
                 return;
             }
-            localStorage.setItem('kd_supabase_url', url);
-            localStorage.setItem('kd_supabase_key', key);
-            showToast('Menghubungkan ke Supabase...');
+            window.sessionStorage.setItem('sb_url', url);
+            window.sessionStorage.setItem('sb_key', key);
             await initSupabase();
-            if (isSupabaseConnected) {
-                toggleSupabaseModal();
-                showToast('Berhasil terhubung & sinkron dengan Supabase!');
-            } else {
-                showToast('Gagal terhubung. Pastikan URL, Key, dan SQL tabel sudah dibuat.');
-            }
+            toggleSupabaseModal();
+            showToast(isSupabaseConnected ? 'Berhasil terhubung ke database Supabase!' : 'Gagal terhubung. Periksa URL/Key atau tabel SQL.');
         }
 
         function disconnectSupabase() {
-            localStorage.removeItem('kd_supabase_url');
-            localStorage.removeItem('kd_supabase_key');
+            window.sessionStorage.removeItem('sb_url');
+            window.sessionStorage.removeItem('sb_key');
             supabaseClient = null;
             isSupabaseConnected = false;
-            document.getElementById('sb-url-input').value = '';
-            document.getElementById('sb-key-input').value = '';
-            initSupabase();
-            showToast('Koneksi Supabase diputuskan (Mode Demo aktif).');
-        }
-
-        function copySupabaseSQL() {
-            const sqlText = document.getElementById('supabase-sql-code').textContent;
-            copyToClipboard(sqlText, 'Skrip SQL Supabase berhasil disalin!');
+            updateSupabaseStatusUI(false);
+            toggleSupabaseModal();
+            showToast('Koneksi Supabase diputus (kembali ke mode demo).');
         }
 
         // ==========================================
@@ -1034,6 +1172,8 @@ create policy "Public access orders" on orders for all using (true) with check (
                 ],
                 format: 'Link Duplikat Notion + PDF',
                 size: '18.2 MB',
+                downloadUrl: 'https://karyadigital.id/akses/prod-1',
+                isPublished: true,
                 reviews: [
                     { name: 'Raka Mahendra', role: 'UI/UX Freelancer', text: 'Sangat membantu merapikan 6 proyek klien sekaligus. Tampilannya bersih dan gampang dipakai!' },
                     { name: 'Nadia Putri', role: 'Content Creator', text: 'Fitur pelacak invoice-nya juara banget, nggak pernah lupa tagih klien lagi.' }
@@ -1059,6 +1199,8 @@ create policy "Public access orders" on orders for all using (true) with check (
                 ],
                 format: 'PDF High-Res + XLSX',
                 size: '42.0 MB',
+                downloadUrl: 'https://karyadigital.id/akses/prod-2',
+                isPublished: true,
                 reviews: [
                     { name: 'Dimas Prakoso', role: 'Digital Marketer', text: 'Daging semua isinya, langsung praktik bikin e-book pertama dan pecah telur di minggu pertama.' },
                     { name: 'Sari Wulandari', role: 'Karyawan Swasta', text: 'Bahasanya mudah dipahami pemula, template copywriting-nya sangat menghemat waktu.' }
@@ -1084,6 +1226,8 @@ create policy "Public access orders" on orders for all using (true) with check (
                 ],
                 format: 'File .FIG (Figma)',
                 size: '115.4 MB',
+                downloadUrl: 'https://karyadigital.id/akses/prod-3',
+                isPublished: true,
                 reviews: [
                     { name: 'Bagas Setiawan', role: 'Product Designer', text: 'Struktur layer dan auto-layout-nya super rapi. Sangat worth it untuk proyek klien!' },
                     { name: 'Intan Permata', role: 'Frontend Developer', text: 'Design token-nya konsisten, gampang banget di-convert ke Tailwind atau Flutter.' }
@@ -1109,6 +1253,8 @@ create policy "Public access orders" on orders for all using (true) with check (
                 ],
                 format: 'Link Duplikat Notion',
                 size: '12.0 MB',
+                downloadUrl: 'https://karyadigital.id/akses/prod-4',
+                isPublished: true,
                 reviews: [
                     { name: 'Fajar Nugroho', role: 'Mahasiswa', text: 'Membantu banget buat atur jadwal kuliah, skripsi, dan kebiasaan baca buku.' }
                 ]
@@ -1161,21 +1307,141 @@ create policy "Public access orders" on orders for all using (true) with check (
         };
 
         // ==========================================
-        // 2. APPLICATION STATE
+        // 2. APPLICATION STATE & PEMISAHAN MODE
         // ==========================================
+        const CREATOR_ID = 'creator-1';
+        let creatorProfile = {
+            slug: 'ardianpratama',
+            name: 'Ardian Pratama',
+            tagline: 'Product Designer & Digital Notion Creator',
+            bio: 'Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.',
+            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
+            bannerTheme: 'indigo',
+            instagramUrl: '',
+            youtubeUrl: '',
+            websiteUrl: '',
+            verified: true,
+            pin: '1234'
+        };
+
+        const BANNER_THEMES = {
+            indigo: 'from-brand-600 via-indigo-600 to-violet-600',
+            emerald: 'from-emerald-600 via-teal-600 to-cyan-600',
+            rose: 'from-rose-600 via-pink-600 to-amber-500',
+            slate: 'from-slate-800 via-slate-900 to-zinc-800',
+            sky: 'from-sky-500 via-blue-600 to-indigo-600'
+        };
+
+        let isCreatorAuthenticated = false;
         let activeCategory = 'Semua';
         let searchQuery = '';
         let currentProduct = null;
         let selectedPaymentMethodId = 'qris';
         let promoDiscountPercent = 0;
         let currentOrder = null;
+        let localOrders = [];
         let countdownInterval = null;
 
-        // ==========================================
-        // 3. HELPER & NAVIGATION FUNCTIONS
-        // ==========================================
+        function applyCreatorProfileToUI() {
+            const nameEl = document.getElementById('storefront-creator-name');
+            const taglineEl = document.getElementById('storefront-creator-tagline');
+            const bioEl = document.getElementById('storefront-creator-bio');
+            const avatarEl = document.getElementById('storefront-creator-avatar');
+            const bannerEl = document.getElementById('storefront-banner-bg');
+            const badgeEl = document.getElementById('storefront-verified-badge');
+
+            if (nameEl) nameEl.textContent = creatorProfile.name;
+            if (taglineEl) taglineEl.textContent = creatorProfile.tagline;
+            if (bioEl) bioEl.textContent = creatorProfile.bio;
+            if (avatarEl && creatorProfile.avatarUrl) {
+                avatarEl.src = creatorProfile.avatarUrl;
+            }
+            if (bannerEl) {
+                const gradientClass = BANNER_THEMES[creatorProfile.bannerTheme] || BANNER_THEMES.indigo;
+                bannerEl.className = `h-24 sm:h-28 w-full bg-gradient-to-r ${gradientClass} relative overflow-hidden transition-all duration-300`;
+            }
+            if (badgeEl) {
+                badgeEl.classList.toggle('hidden', !creatorProfile.verified);
+            }
+        }
+
+        function openSocialLink(event, platform) {
+            event.preventDefault();
+            const map = {
+                instagram: { url: creatorProfile.instagramUrl, label: 'Instagram' },
+                youtube: { url: creatorProfile.youtubeUrl, label: 'YouTube' },
+                website: { url: creatorProfile.websiteUrl, label: 'Website' }
+            };
+            const target = map[platform];
+            if (target && target.url) {
+                window.open(target.url, '_blank', 'noopener,noreferrer');
+            } else {
+                showToast(`Tautan ${target ? target.label : 'sosial media'} belum diatur oleh kreator.`);
+            }
+        }
+
+        function toggleHeaderSettingsModal() {
+            const modal = document.getElementById('header-settings-modal');
+            if (modal.classList.contains('hidden')) {
+                document.getElementById('hdr-name-input').value = creatorProfile.name;
+                document.getElementById('hdr-tagline-input').value = creatorProfile.tagline;
+                document.getElementById('hdr-bio-input').value = creatorProfile.bio;
+                document.getElementById('hdr-avatar-input').value = creatorProfile.avatarUrl;
+                document.getElementById('hdr-theme-input').value = creatorProfile.bannerTheme;
+                document.getElementById('hdr-ig-input').value = creatorProfile.instagramUrl;
+                document.getElementById('hdr-yt-input').value = creatorProfile.youtubeUrl;
+                document.getElementById('hdr-web-input').value = creatorProfile.websiteUrl;
+                document.getElementById('hdr-verified-input').checked = creatorProfile.verified;
+                document.getElementById('hdr-pin-input').value = creatorProfile.pin;
+            }
+            modal.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        async function saveHeaderSettings(event) {
+            event.preventDefault();
+            creatorProfile.name = document.getElementById('hdr-name-input').value.trim() || 'Kreator Digital';
+            creatorProfile.tagline = document.getElementById('hdr-tagline-input').value.trim();
+            creatorProfile.bio = document.getElementById('hdr-bio-input').value.trim();
+            creatorProfile.avatarUrl = document.getElementById('hdr-avatar-input').value.trim() || creatorProfile.avatarUrl;
+            creatorProfile.bannerTheme = document.getElementById('hdr-theme-input').value;
+            creatorProfile.instagramUrl = document.getElementById('hdr-ig-input').value.trim();
+            creatorProfile.youtubeUrl = document.getElementById('hdr-yt-input').value.trim();
+            creatorProfile.websiteUrl = document.getElementById('hdr-web-input').value.trim();
+            creatorProfile.verified = document.getElementById('hdr-verified-input').checked;
+            creatorProfile.pin = document.getElementById('hdr-pin-input').value.trim() || '1234';
+
+            applyCreatorProfileToUI();
+
+            if (isSupabaseConnected && supabaseClient) {
+                const { error } = await supabaseClient
+                    .from('creators')
+                    .upsert([{
+                        id: CREATOR_ID,
+                        slug: creatorProfile.slug,
+                        name: creatorProfile.name,
+                        tagline: creatorProfile.tagline,
+                        bio: creatorProfile.bio,
+                        avatar_url: creatorProfile.avatarUrl,
+                        banner_theme: creatorProfile.bannerTheme,
+                        instagram_url: creatorProfile.instagramUrl,
+                        youtube_url: creatorProfile.youtubeUrl,
+                        website_url: creatorProfile.websiteUrl,
+                        creator_pin: creatorProfile.pin,
+                        updated_at: new Date().toISOString()
+                    }], { onConflict: 'id' });
+                if (error) {
+                    showToast('Gagal menyimpan profil ke Supabase: ' + error.message);
+                    return;
+                }
+            }
+
+            toggleHeaderSettingsModal();
+            showToast('Perubahan header & profil kreator berhasil disimpan!');
+        }
+
         function formatRupiah(number) {
-            return 'Rp ' + number.toLocaleString('id-ID');
+            return 'Rp ' + Number(number || 0).toLocaleString('id-ID');
         }
 
         function showToast(message) {
@@ -1189,11 +1455,15 @@ create policy "Public access orders" on orders for all using (true) with check (
             }, 3200);
         }
 
+        function getBuyerShareUrl() {
+            const base = window.location.origin && window.location.origin !== 'null'
+                ? window.location.origin + window.location.pathname
+                : 'https://karyadigital.vercel.app/';
+            return `${base}?mode=buyer`;
+        }
+
         function copyBioLink() {
-            const currentOrigin = window.location.origin && window.location.origin !== 'null'
-                ? window.location.origin
-                : 'https://karyadigital.vercel.app';
-            copyToClipboard(currentOrigin, 'Tautan Bio Link berhasil disalin!');
+            copyToClipboard(getBuyerShareUrl(), 'Link khusus pembeli berhasil disalin!');
         }
 
         function copyToClipboard(text, successMsg) {
@@ -1207,7 +1477,7 @@ create policy "Public access orders" on orders for all using (true) with check (
         }
 
         function switchView(viewId) {
-            const views = ['view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
+            const views = ['view-creator-dashboard', 'view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
             views.forEach(id => {
                 const el = document.getElementById(id);
                 if (id === viewId) {
@@ -1216,8 +1486,56 @@ create policy "Public access orders" on orders for all using (true) with check (
                     el.classList.add('hidden');
                 }
             });
+
+            const isCreatorView = viewId === 'view-creator-dashboard';
+            document.getElementById('header-role-badge').textContent = isCreatorView ? 'Halaman Kreator' : 'Link Pembeli';
+            document.getElementById('header-role-badge').className = isCreatorView
+                ? 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-600/30 text-brand-300 border border-brand-500/30'
+                : 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300';
+
+            document.getElementById('btn-switch-creator').classList.toggle('hidden', isCreatorView);
+            document.getElementById('btn-switch-buyer').classList.toggle('hidden', !isCreatorView);
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
             lucide.createIcons();
+        }
+
+        function openCreatorAuthOrDashboard() {
+            if (isCreatorAuthenticated) {
+                showCreatorDashboard();
+            } else {
+                document.getElementById('creator-pin-input').value = '';
+                document.getElementById('creator-pin-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('creator-pin-input').focus(), 100);
+            }
+        }
+
+        function closeCreatorPinModal() {
+            document.getElementById('creator-pin-modal').classList.add('hidden');
+        }
+
+        function verifyCreatorPin(event) {
+            event.preventDefault();
+            const pin = document.getElementById('creator-pin-input').value.trim();
+            if (pin === creatorProfile.pin) {
+                isCreatorAuthenticated = true;
+                closeCreatorPinModal();
+                showCreatorDashboard();
+                showToast('Selamat datang di Halaman Kreator!');
+            } else {
+                showToast('PIN Kreator salah! Gunakan PIN default: ' + creatorProfile.pin);
+            }
+        }
+
+        function showCreatorDashboard() {
+            document.getElementById('creator-share-url-text').textContent = getBuyerShareUrl();
+            renderCreatorDashboardData();
+            switchView('view-creator-dashboard');
+        }
+
+        function switchToBuyerMode() {
+            showStorefront();
+            showToast('Menampilkan tampilan Link Pembeli');
         }
 
         function showStorefront() {
@@ -1227,6 +1545,71 @@ create policy "Public access orders" on orders for all using (true) with check (
 
         function backToProductDetail() {
             switchView('view-product-detail');
+        }
+
+        async function renderCreatorDashboardData() {
+            document.getElementById('stat-total-products').textContent = products.length;
+            const listEl = document.getElementById('creator-products-list');
+            listEl.innerHTML = products.map(p => `
+                <div class="py-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${p.image}" class="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold text-brand-600 uppercase">${p.category}</span>
+                            <p class="font-display font-bold text-sm text-slate-900 truncate">${p.title}</p>
+                            <p class="text-xs font-semibold text-slate-500">${formatRupiah(p.price)} • ${p.sales} terjual</p>
+                        </div>
+                    </div>
+                    <button onclick="openProductDetail('${p.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl shrink-0 transition">
+                        Pratinjau
+                    </button>
+                </div>
+            `).join('');
+
+            await loadCreatorOrders();
+        }
+
+        async function loadCreatorOrders() {
+            let ordersToDisplay = [...localOrders];
+            if (isSupabaseConnected && supabaseClient) {
+                const { data } = await supabaseClient
+                    .from('orders')
+                    .select('*')
+                    .eq('creator_id', CREATOR_ID)
+                    .order('created_at', { ascending: false });
+                if (data) ordersToDisplay = data;
+            }
+
+            document.getElementById('stat-total-orders').textContent = ordersToDisplay.length;
+            const paidRevenue = ordersToDisplay
+                .filter(o => o.status === 'PAID')
+                .reduce((sum, o) => sum + (o.total_amount || 0), 0);
+            document.getElementById('stat-total-revenue').textContent = formatRupiah(paidRevenue);
+
+            const ordersContainer = document.getElementById('creator-orders-list');
+            if (ordersToDisplay.length === 0) {
+                ordersContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada transaksi pembeli masuk.</p>`;
+                return;
+            }
+
+            ordersContainer.innerHTML = ordersToDisplay.map(o => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-slate-800">${o.invoice_id}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                                ${o.status}
+                            </span>
+                        </div>
+                        <p class="text-xs font-bold text-slate-900 mt-1">${o.product_title}</p>
+                        <p class="text-[11px] text-slate-500">Pembeli: ${o.buyer_name} (${o.buyer_email})</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <span class="font-display font-extrabold text-sm text-brand-600 block">${formatRupiah(o.total_amount)}</span>
+                        <span class="text-[11px] text-slate-400">${o.payment_method}</span>
+                    </div>
+                </div>
+            `).join('');
         }
 
         // ==========================================
@@ -1251,10 +1634,10 @@ create policy "Public access orders" on orders for all using (true) with check (
 
         function renderProducts() {
             const grid = document.getElementById('product-grid');
+            const publishedProducts = products.filter(p => p.isPublished !== false);
             let filtered = activeCategory === 'Semua' 
-                ? products 
-                : products.filter(p => p.category === activeCategory);
-
+                ? publishedProducts 
+                : publishedProducts.filter(p => p.category === activeCategory);
             if (searchQuery) {
                 filtered = filtered.filter(p => 
                     p.title.toLowerCase().includes(searchQuery) || 
@@ -1445,7 +1828,7 @@ create policy "Public access orders" on orders for all using (true) with check (
             const enabledMethods = paymentConfig.methods.filter(m => m.enabled);
 
             if (enabledMethods.length === 0) {
-                container.innerHTML = `<p class="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl">Belum ada metode pembayaran yang diaktifkan. Aktifkan melalui menu Pembayaran di atas.</p>`;
+                container.innerHTML = `<p class="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl">Belum ada metode pembayaran yang diaktifkan.</p>`;
                 return;
             }
 
@@ -1547,22 +1930,24 @@ create policy "Public access orders" on orders for all using (true) with check (
                 total: summary.total
             };
 
-            // Simpan pesanan ke Supabase jika terhubung
+            const orderRecord = {
+                invoice_id: currentOrder.invoiceId,
+                creator_id: CREATOR_ID,
+                product_id: currentProduct.id,
+                product_title: currentProduct.title,
+                buyer_name: buyerName,
+                buyer_phone: buyerPhone,
+                buyer_email: buyerEmail,
+                payment_method: activeMethod.name,
+                total_amount: summary.total,
+                status: 'PENDING'
+            };
+            localOrders.unshift(orderRecord);
+
             if (isSupabaseConnected && supabaseClient) {
-                await supabaseClient.from('orders').insert([{
-                    invoice_id: currentOrder.invoiceId,
-                    product_id: currentProduct.id,
-                    product_title: currentProduct.title,
-                    buyer_name: buyerName,
-                    buyer_phone: buyerPhone,
-                    buyer_email: buyerEmail,
-                    payment_method: activeMethod.name,
-                    total_amount: summary.total,
-                    status: 'PENDING'
-                }]);
+                await supabaseClient.from('orders').insert([orderRecord]);
             }
 
-            // Reset invoice UI state
             document.getElementById('invoice-pending-header').classList.remove('hidden');
             document.getElementById('pending-actions-box').classList.remove('hidden');
             document.getElementById('payment-success-box').classList.add('hidden');
@@ -1620,7 +2005,9 @@ create policy "Public access orders" on orders for all using (true) with check (
             if (!currentOrder) return;
             clearInterval(countdownInterval);
 
-            // Update status pesanan menjadi PAID di Supabase
+            const localIdx = localOrders.findIndex(o => o.invoice_id === currentOrder.invoiceId);
+            if (localIdx !== -1) localOrders[localIdx].status = 'PAID';
+
             if (isSupabaseConnected && supabaseClient) {
                 await supabaseClient
                     .from('orders')
@@ -1698,8 +2085,158 @@ create policy "Public access orders" on orders for all using (true) with check (
             };
 
             if (isSupabaseConnected && supabaseClient) {
+                const { error } = await supabaseClient.from('orders').insert([orderRecord]);
+                if (error) {
+                    showToast('Peringatan: Pesanan gagal tercatat di Supabase (' + error.message + ')');
+                }
+            }
+
+            document.getElementById('invoice-pending-header').classList.remove('hidden');
+            document.getElementById('pending-actions-box').classList.remove('hidden');
+            document.getElementById('payment-success-box').classList.add('hidden');
+
+            document.getElementById('invoice-id').textContent = currentOrder.invoiceId;
+            document.getElementById('invoice-total-amount').textContent = formatRupiah(currentOrder.total);
+            document.getElementById('invoice-method-badge').textContent = `Metode: ${activeMethod.name}`;
+
+            if (activeMethod.type === 'qris') {
+                document.getElementById('instruction-qris').classList.remove('hidden');
+                document.getElementById('instruction-va').classList.add('hidden');
+                document.getElementById('qris-merchant-display').textContent = paymentConfig.qrisMerchantName;
+                document.getElementById('qris-nmid-display').textContent = `NMID: ${activeMethod.targetNumber}`;
+            } else {
+                document.getElementById('instruction-qris').classList.add('hidden');
+                document.getElementById('instruction-va').classList.remove('hidden');
+                document.getElementById('va-account-holder').textContent = `a.n. ${paymentConfig.accountName}`;
+                document.getElementById('va-number-display').textContent = activeMethod.targetNumber;
+            }
+
+            startCountdown(15 * 60);
+            switchView('view-payment-invoice');
+        }
+
+        function startCountdown(seconds) {
+            clearInterval(countdownInterval);
+            let remaining = seconds;
+            const display = document.getElementById('payment-countdown');
+
+            const updateTimer = () => {
+                const mins = Math.floor(remaining / 60);
+                const secs = remaining % 60;
+                display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                if (remaining <= 0) {
+                    clearInterval(countdownInterval);
+                    display.textContent = '00:00';
+                }
+                remaining--;
+            };
+            updateTimer();
+            countdownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function copyNominal() {
+            if (!currentOrder) return;
+            copyToClipboard(currentOrder.total.toString(), 'Nominal pembayaran disalin!');
+        }
+
+        function copyVANumber() {
+            if (!currentOrder) return;
+            copyToClipboard(currentOrder.method.targetNumber, 'Nomor rekening / VA disalin!');
+        }
+
+        async function simulatePaymentSuccess() {
+            if (!currentOrder) return;
+            clearInterval(countdownInterval);
+
+            const localIdx = localOrders.findIndex(o => o.invoice_id === currentOrder.invoiceId);
+            if (localIdx !== -1) localOrders[localIdx].status = 'PAID';
+
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient
+                    .from('orders')
+                    .update({ status: 'PAID' })
+                    .eq('invoice_id', currentOrder.invoiceId);
+            }
+
+            document.getElementById('invoice-pending-header').classList.add('hidden');
+            document.getElementById('instruction-qris').classList.add('hidden');
+            document.getElementById('instruction-va').classList.add('hidden');
+            document.getElementById('pending-actions-box').classList.add('hidden');
+
+            document.getElementById('paid-buyer-email').textContent = currentOrder.buyerEmail;
+            document.getElementById('paid-product-name').textContent = currentOrder.product.title;
+            document.getElementById('payment-success-box').classList.remove('hidden');
+
+            showToast('Pembayaran terverifikasi! Akses produk dibuka.');
+            lucide.createIcons();
+        }
+
+        function triggerProductDownload() {
+            if (!currentOrder) return;
+            const targetDownloadUrl = currentOrder.product.downloadUrl || `https://karyadigital.id/akses/${currentOrder.product.id}?token=VERIFIED2026`;
+            const content = `=== TERIMA KASIH TELAH MEMBELI ===\n\nProduk: ${currentOrder.product.title}\nInvoice: ${currentOrder.invoiceId}\nPembeli: ${currentOrder.buyerName} (${currentOrder.buyerEmail})\n\nTautan Akses Produk Digital:\n${targetDownloadUrl}\n\nSimpan file ini sebagai bukti lisensi resmi Anda.`;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Akses-${currentOrder.product.title.replace(/\s+/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File akses produk sedang diunduh!');
+        }
+
+        // ==========================================
+        // 7. MODAL TAMBAH PRODUK & SETTING PEMBAYARAN
+        // ==========================================
+        function toggleDashboardModal() {
+            const modal = document.getElementById('dashboard-modal');
+            modal.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        async function handleAddProduct(event) {
+            event.preventDefault();
+            const title = document.getElementById('new-prod-title').value.trim();
+            const category = document.getElementById('new-prod-cat').value;
+            const badge = document.getElementById('new-prod-badge').value.trim();
+            const price = parseInt(document.getElementById('new-prod-price').value, 10) || 50000;
+            const originalPrice = parseInt(document.getElementById('new-prod-original').value, 10) || price;
+            const shortDesc = document.getElementById('new-prod-short').value.trim();
+            const description = document.getElementById('new-prod-desc').value.trim();
+            const featuresRaw = document.getElementById('new-prod-features').value.trim();
+            const features = featuresRaw ? featuresRaw.split(',').map(f => f.trim()).filter(Boolean) : ['Akses file instan selamanya'];
+            const downloadUrl = document.getElementById('new-prod-download-url').value.trim() || 'https://karyadigital.id/akses/file-digital';
+            const isPublished = document.getElementById('new-prod-published').checked;
+
+            const newProduct = {
+                id: 'prod-' + Date.now(),
+                creatorId: CREATOR_ID,
+                title,
+                category,
+                badge,
+                price,
+                originalPrice,
+                rating: 5.0,
+                sales: 1,
+                image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
+                shortDesc,
+                description,
+                features,
+                format: 'File Digital + Panduan',
+                size: '15.0 MB',
+                downloadUrl,
+                isPublished,
+                reviews: [
+                    { name: 'Pembeli Pertama', role: 'Verified Buyer', text: 'Produk sangat bermanfaat dan langsung bisa dipakai!' }
+                ]
+            };
+
+            if (isSupabaseConnected && supabaseClient) {
                 const { error } = await supabaseClient.from('products').insert([{
                     id: newProduct.id,
+                    creator_id: CREATOR_ID,
                     title: newProduct.title,
                     category: newProduct.category,
                     badge: newProduct.badge,
@@ -1713,6 +2250,8 @@ create policy "Public access orders" on orders for all using (true) with check (
                     features: newProduct.features,
                     format: newProduct.format,
                     size: newProduct.size,
+                    download_url: newProduct.downloadUrl,
+                    is_published: newProduct.isPublished,
                     reviews: newProduct.reviews
                 }]);
                 if (error) {
@@ -1725,7 +2264,10 @@ create policy "Public access orders" on orders for all using (true) with check (
             document.getElementById('add-product-form').reset();
             toggleDashboardModal();
             filterProducts('Semua');
-            showToast(isSupabaseConnected ? 'Produk tersimpan di Supabase!' : 'Produk digital baru dipublikasikan!');
+            if (!document.getElementById('view-creator-dashboard').classList.contains('hidden')) {
+                renderCreatorDashboardData();
+            }
+            showToast('Produk digital baru berhasil dipublikasikan!');
         }
 
         function togglePaymentSettingsModal() {
@@ -1797,9 +2339,17 @@ create policy "Public access orders" on orders for all using (true) with check (
             });
 
             if (isSupabaseConnected && supabaseClient) {
-                await supabaseClient
+                const { error } = await supabaseClient
                     .from('payment_settings')
-                    .upsert([{ id: 'default', config: paymentConfig, updated_at: new Date().toISOString() }]);
+                    .upsert([{
+                        creator_id: CREATOR_ID,
+                        config: paymentConfig,
+                        updated_at: new Date().toISOString()
+                    }], { onConflict: 'creator_id' });
+                if (error) {
+                    showToast('Gagal menyimpan pengaturan pembayaran ke Supabase: ' + error.message);
+                    return;
+                }
             }
 
             if (!document.getElementById('view-checkout').classList.contains('hidden')) {
@@ -1808,14 +2358,23 @@ create policy "Public access orders" on orders for all using (true) with check (
             }
 
             togglePaymentSettingsModal();
-            showToast(isSupabaseConnected ? 'Pengaturan pembayaran tersimpan di Supabase!' : 'Pengaturan pembayaran berhasil disimpan!');
+            showToast('Pengaturan pembayaran berhasil disimpan!');
         }
 
         // Initialize on load
         window.addEventListener('DOMContentLoaded', async () => {
+            applyCreatorProfileToUI();
             renderProducts();
             lucide.createIcons();
             await initSupabase();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const mode = urlParams.get('mode');
+            if (mode === 'creator') {
+                openCreatorAuthOrDashboard();
+            } else {
+                showStorefront();
+            }
         });
     </script>
 </body>
