@@ -1939,46 +1939,44 @@ create table if not exists public.orders (
                 c => c.email.toLowerCase() === emailInput && c.password === pwdInput
             );
 
-            // Selalu cek ke Supabase jika client tersedia (termasuk jika user mendaftar dari perangkat lain)
+            // Cek ke Supabase jika client tersedia & jaringan mengizinkan
             if (!matchedCreator && supabaseClient) {
-                const { data, error } = await supabaseClient
-                    .from('creators')
-                    .select('*')
-                    .eq('creator_email', emailInput)
-                    .eq('creator_password', pwdInput)
-                    .maybeSingle();
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('creators')
+                        .select('*')
+                        .eq('creator_email', emailInput)
+                        .eq('creator_password', pwdInput)
+                        .maybeSingle();
 
-                if (error) {
-                    errEl.textContent = 'Gagal memeriksa database Supabase: ' + error.message + '. Pastikan skrip supabase_schema.sql sudah dijalankan di SQL Editor Supabase.';
-                    errEl.classList.remove('hidden');
-                    return;
-                }
-
-                if (data) {
-                    isSupabaseConnected = true;
-                    updateSupabaseStatusUI(true);
-                    matchedCreator = {
-                        id: data.id,
-                        slug: data.slug || 'kreator',
-                        name: data.name,
-                        tagline: data.tagline || 'Digital Product Creator',
-                        bio: data.bio || '',
-                        avatarUrl: data.avatar_url || creatorProfile.avatarUrl,
-                        bannerTheme: data.banner_theme || 'indigo',
-                        instagramUrl: data.instagram_url || '',
-                        youtubeUrl: data.youtube_url || '',
-                        websiteUrl: data.website_url || '',
-                        verified: true,
-                        email: data.creator_email,
-                        password: data.creator_password
-                    };
-                    const existingIdx = registeredCreators.findIndex(c => c.id === matchedCreator.id);
-                    if (existingIdx >= 0) {
-                        registeredCreators[existingIdx] = matchedCreator;
-                    } else {
-                        registeredCreators.push(matchedCreator);
+                    if (!error && data) {
+                        isSupabaseConnected = true;
+                        updateSupabaseStatusUI(true);
+                        matchedCreator = {
+                            id: data.id,
+                            slug: data.slug || 'kreator',
+                            name: data.name,
+                            tagline: data.tagline || 'Digital Product Creator',
+                            bio: data.bio || '',
+                            avatarUrl: data.avatar_url || creatorProfile.avatarUrl,
+                            bannerTheme: data.banner_theme || 'indigo',
+                            instagramUrl: data.instagram_url || '',
+                            youtubeUrl: data.youtube_url || '',
+                            websiteUrl: data.website_url || '',
+                            verified: true,
+                            email: data.creator_email,
+                            password: data.creator_password
+                        };
+                        const existingIdx = registeredCreators.findIndex(c => c.id === matchedCreator.id);
+                        if (existingIdx >= 0) {
+                            registeredCreators[existingIdx] = matchedCreator;
+                        } else {
+                            registeredCreators.push(matchedCreator);
+                        }
+                        persistSavedCreators();
                     }
-                    persistSavedCreators();
+                } catch (fetchErr) {
+                    console.warn('Supabase login fallback ke lokal:', fetchErr);
                 }
             }
 
@@ -2008,6 +2006,7 @@ create table if not exists public.orders (
             const email = document.getElementById('reg-creator-email').value.trim().toLowerCase();
             const password = document.getElementById('reg-creator-password').value;
             const errEl = document.getElementById('creator-register-error');
+            errEl.classList.add('hidden');
 
             if (!slug || slug.length < 3) {
                 errEl.textContent = 'Username / slug link minimal 3 karakter (huruf kecil, angka, titik, atau tanda hubung).';
@@ -2040,25 +2039,38 @@ create table if not exists public.orders (
                 password
             };
 
+            let syncedToCloud = false;
             if (supabaseClient) {
-                const { error } = await supabaseClient.from('creators').insert({
-                    id: newCreatorObj.id,
-                    slug: newCreatorObj.slug,
-                    name: newCreatorObj.name,
-                    tagline: newCreatorObj.tagline,
-                    bio: newCreatorObj.bio,
-                    avatar_url: newCreatorObj.avatarUrl,
-                    banner_theme: newCreatorObj.bannerTheme,
-                    creator_email: newCreatorObj.email,
-                    creator_password: newCreatorObj.password
-                });
-                if (error) {
-                    errEl.textContent = 'Gagal mendaftar ke Supabase: ' + error.message + '. Jalankan supabase_schema.sql terlebih dahulu di SQL Editor Supabase.';
-                    errEl.classList.remove('hidden');
-                    return;
+                try {
+                    const { error } = await supabaseClient.from('creators').insert({
+                        id: newCreatorObj.id,
+                        slug: newCreatorObj.slug,
+                        name: newCreatorObj.name,
+                        tagline: newCreatorObj.tagline,
+                        bio: newCreatorObj.bio,
+                        avatar_url: newCreatorObj.avatarUrl,
+                        banner_theme: newCreatorObj.bannerTheme,
+                        creator_email: newCreatorObj.email,
+                        creator_password: newCreatorObj.password
+                    });
+
+                    if (error) {
+                        // Hanya blokir jika error duplikat dari database, selain itu fallback ke penyimpanan lokal
+                        if (error.code === '23505') {
+                            errEl.textContent = 'Email atau username link sudah digunakan di database Supabase.';
+                            errEl.classList.remove('hidden');
+                            return;
+                        }
+                        console.warn('Supabase insert error, fallback ke lokal:', error.message);
+                    } else {
+                        syncedToCloud = true;
+                        isSupabaseConnected = true;
+                        updateSupabaseStatusUI(true);
+                    }
+                } catch (networkErr) {
+                    // Tangani TypeError: Failed to fetch (misal sandbox pratinjau memblokir koneksi keluar)
+                    console.warn('Koneksi Supabase diblokir sandbox/jaringan, menyimpan secara lokal:', networkErr);
                 }
-                isSupabaseConnected = true;
-                updateSupabaseStatusUI(true);
             }
 
             registeredCreators.push(newCreatorObj);
@@ -2069,12 +2081,14 @@ create table if not exists public.orders (
             paymentConfig.qrisMerchantName = name.toUpperCase() + ' STORE';
             products = [];
 
-            if (isSupabaseConnected && supabaseClient) {
-                await supabaseClient.from('payment_settings').upsert({
-                    creator_id: CREATOR_ID,
-                    config: paymentConfig,
-                    updated_at: new Date().toISOString()
-                }, { onConflict: 'creator_id' });
+            if (syncedToCloud && supabaseClient) {
+                try {
+                    await supabaseClient.from('payment_settings').upsert({
+                        creator_id: CREATOR_ID,
+                        config: paymentConfig,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'creator_id' });
+                } catch (e) {}
             }
 
             isCreatorAuthenticated = true;
@@ -2086,7 +2100,9 @@ create table if not exists public.orders (
             applyCreatorProfileToUI();
             renderProducts();
             showCreatorDashboard();
-            showToast(`Akun kreator ${name} berhasil dibuat!`);
+            showToast(syncedToCloud
+                ? `Akun kreator ${name} terdaftar & tersinkron ke Supabase!`
+                : `Akun kreator ${name} berhasil dibuat (Mode Lokal/Pratinjau)!`);
         }
 
         function logoutCreator() {
