@@ -69,13 +69,17 @@
                     <i data-lucide="share-2" class="w-3.5 h-3.5 text-brand-400"></i>
                     <span class="hidden sm:inline">Bagikan Link</span>
                 </button>
-                <button id="btn-switch-creator" onclick="openCreatorAuthOrDashboard()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-brand-600/20 active:scale-95">
-                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
-                    <span>Halaman Kreator</span>
-                </button>
                 <button id="btn-switch-buyer" onclick="switchToBuyerMode()" class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-emerald-600/20 active:scale-95">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>Lihat Link Pembeli</span>
+                </button>
+                <button id="btn-back-to-dashboard" onclick="showCreatorDashboard()" class="hidden inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-1.5 rounded-xl transition text-xs font-semibold shadow-md shadow-brand-600/20 active:scale-95">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+                    <span>Dashboard Admin</span>
+                </button>
+                <button id="btn-creator-logout" onclick="logoutCreator()" class="hidden inline-flex items-center gap-1.5 bg-rose-600/90 hover:bg-rose-600 text-white px-2.5 py-1.5 rounded-xl transition text-xs font-semibold active:scale-95" title="Keluar dari Mode Kreator">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Keluar</span>
                 </button>
             </div>
         </div>
@@ -86,6 +90,14 @@
 
         <!-- VIEW 0: HALAMAN KREATOR (DASHBOARD TERPISAH) -->
         <div id="view-creator-dashboard" class="hidden space-y-6 animate-view">
+            <!-- Tombol Kembali ke Etalase Utama -->
+            <div class="flex items-center justify-between">
+                <button onclick="switchToBuyerMode()" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white px-4 py-2 rounded-full border border-slate-200 shadow-sm transition active:scale-95">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Kembali ke Halaman Utama (Etalase)</span>
+                </button>
+            </div>
+
             <!-- Creator Dashboard Header -->
             <section class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
@@ -117,6 +129,7 @@
                     <div class="min-w-0">
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">URL Link Pembeli (Untuk Bio Instagram / TikTok)</span>
                         <p id="creator-share-url-text" class="text-xs sm:text-sm font-mono font-bold text-brand-600 truncate mt-0.5">https://karyadigital.vercel.app/?mode=buyer</p>
+                        <p class="text-[11px] text-slate-500 mt-1">URL Login Kreator: <span id="creator-login-url-text" class="font-mono text-slate-700">?mode=creator</span></p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <button onclick="copyBioLink()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
@@ -598,7 +611,12 @@
 
     <!-- FOOTER -->
     <footer class="border-t border-slate-200/80 bg-white py-6 text-center text-xs text-slate-400">
-        <p>© 2026 <strong class="text-slate-600">KaryaDigital.id</strong> • Platform Bio Link & Jualan Produk Digital Instan</p>
+        <p class="inline-flex items-center justify-center gap-1.5">
+            <span>© 2026 <strong class="text-slate-600">KaryaDigital.id</strong> • Platform Bio Link & Jualan Produk Digital Instan</span>
+            <button onclick="openCreatorAuthOrDashboard()" class="text-slate-300 hover:text-slate-500 transition p-1" title="Akses Kreator">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+            </button>
+        </p>
     </footer>
 
     <!-- MODAL: PENGATURAN HEADER & PROFIL KREATOR -->
@@ -623,104 +641,181 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kreator / Brand *</label>
-                        <input type="text" id="hdr-name-input" required placeholder="Ardian Pratama"
-                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="text" id="hdr-name-input" required class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Profesi / Tagline Singkat *</label>
-                        <input type="text" id="hdr-tagline-input" required placeholder="Product Designer & Digital Creator"
-                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Username / Slug Link Bio *</label>
+                        <div class="flex items-stretch bg-slate-50 border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-brand-500 focus-within:bg-white">
+                            <span class="px-3 flex items-center bg-slate-100/90 border-r border-slate-200 text-xs font-mono text-slate-500 whitespace-nowrap shrink-0 select-none">?creator=</span>
+                            <input type="text" id="hdr-slug-input" required oninput="sanitizeUsernameField(this)" class="w-full min-w-0 px-3 py-2 text-xs sm:text-sm font-mono bg-transparent focus:outline-none">
+                        </div>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Bio Singkat *</label>
-                    <textarea id="hdr-bio-input" rows="2" required placeholder="Ceritakan singkat nilai utama produk digital Anda..."
-                              class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Profesi / Tagline *</label>
+                    <input type="text" id="hdr-tagline-input" required class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat Bio</label>
+                    <textarea id="hdr-bio-input" rows="2" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Foto Profil / Avatar</label>
-                        <input type="url" id="hdr-avatar-input" placeholder="https://..."
-                               class="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Foto Profil (Avatar)</label>
+                        <input type="url" id="hdr-avatar-input" placeholder="https://..." class="w-full px-3.5 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Warna Tema Banner Header</label>
                         <select id="hdr-theme-input" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="indigo">Indigo & Violet (Default)</option>
-                            <option value="emerald">Emerald & Teal (Segar)</option>
-                            <option value="rose">Rose & Amber (Hangat)</option>
-                            <option value="slate">Dark Slate & Charcoal (Elegan)</option>
-                            <option value="sky">Sky Blue & Cyan (Modern)</option>
+                            <option value="emerald">Emerald & Teal</option>
+                            <option value="rose">Rose & Sunset</option>
+                            <option value="slate">Dark Slate Premium</option>
+                            <option value="sky">Ocean Sky Blue</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
-                    <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">Tautan Media Sosial & Keamanan</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Instagram URL</label>
-                            <input type="url" id="hdr-ig-input" placeholder="https://instagram.com/..."
-                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">YouTube URL</label>
-                            <input type="url" id="hdr-yt-input" placeholder="https://youtube.com/..."
-                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Website / Portofolio</label>
-                            <input type="url" id="hdr-web-input" placeholder="https://..."
-                                   class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Instagram</label>
+                        <input type="url" id="hdr-ig-input" placeholder="https://instagram.com/..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
-                    <div class="pt-1 flex items-center justify-between gap-3">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" id="hdr-verified-input" checked class="rounded text-brand-600 focus:ring-brand-500">
-                            <span class="text-xs font-semibold text-slate-700">Tampilkan Lencana Terverifikasi</span>
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-semibold text-slate-600">PIN Kreator:</span>
-                            <input type="text" id="hdr-pin-input" maxlength="8" required value="1234"
-                                   class="w-20 px-2.5 py-1 text-xs font-mono text-center bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL YouTube</label>
+                        <input type="url" id="hdr-yt-input" placeholder="https://youtube.com/..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Website</label>
+                        <input type="url" id="hdr-web-input" placeholder="https://..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                 </div>
 
-                <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">Kredensial Login Kreator</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Kredensial *</label>
+                            <input type="email" id="hdr-email-input" required class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (Opsional)</label>
+                            <input type="password" id="hdr-password-input" placeholder="Kosongkan jika tetap" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 cursor-pointer pt-1">
+                        <input type="checkbox" id="hdr-verified-input" checked class="rounded text-brand-600 focus:ring-brand-500">
+                        <span class="text-xs font-semibold text-slate-700">Tampilkan Lencana Kreator Terverifikasi</span>
+                    </label>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="toggleHeaderSettingsModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2.5 text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Simpan Perubahan Header</span>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition">
+                        Simpan Perubahan
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: VERIFIKASI PIN KREATOR -->
-    <div id="creator-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
-                <i data-lucide="lock" class="w-6 h-6"></i>
+    <!-- MODAL: LOGIN & DAFTAR KREDENSIAL KREATOR -->
+    <div id="creator-pin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="text-center space-y-1.5">
+                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <h3 id="auth-modal-title" class="font-display font-bold text-lg text-slate-900">Login Kredensial Kreator</h3>
+                <p id="auth-modal-subtitle" class="text-xs text-slate-500">Masuk atau daftar akun kreator baru untuk mengelola etalase produk digital Anda.</p>
             </div>
-            <div>
-                <h3 class="font-display font-bold text-lg text-slate-900">Masuk Halaman Kreator</h3>
-                <p class="text-xs text-slate-500 mt-1">Masukkan PIN Kreator untuk mengelola produk & pembayaran. <br><span class="text-slate-400">(PIN Default Demo: <strong>1234</strong>)</span></p>
+
+            <!-- Tab Switcher Login / Daftar -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+                <button type="button" id="tab-auth-login" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition">
+                    Masuk Akun
+                </button>
+                <button type="button" id="tab-auth-register" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition">
+                    Daftar Kreator
+                </button>
             </div>
-            <form onsubmit="verifyCreatorPin(event)" class="space-y-3">
-                <input type="password" id="creator-pin-input" maxlength="8" required placeholder="••••"
-                       class="w-full px-4 py-2.5 text-center font-mono text-lg tracking-widest bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
-                <div class="flex gap-2">
+
+            <!-- FORM LOGIN KREATOR -->
+            <form id="form-creator-login" onsubmit="verifyCreatorCredentials(event)" class="space-y-3.5 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Kreator *</label>
+                    <input type="email" id="creator-login-email" required autocomplete="username" placeholder="nama@domain.com"
+                           class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                    <div class="relative">
+                        <input type="password" id="creator-login-password" required autocomplete="current-password" placeholder="••••••••"
+                               class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('creator-login-password', 'login-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Tampilkan / Sembunyikan Password">
+                            <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="creator-login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200/70"></p>
+                <div class="flex gap-2 pt-1">
                     <button type="button" onclick="closeCreatorPinModal()" class="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
                         Batal
                     </button>
-                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition">
-                        Buka Dashboard
+                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-md shadow-brand-600/20 transition">
+                        Masuk Dashboard
+                    </button>
+                </div>
+            </form>
+
+            <!-- FORM DAFTAR KREATOR BARU -->
+            <form id="form-creator-register" onsubmit="registerNewCreator(event)" class="hidden space-y-3 text-left">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kreator / Brand *</label>
+                    <input type="text" id="reg-creator-name" required oninput="autoSuggestSlugFromName(this.value)" placeholder="Contoh: Rina Wijaya"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Username / Slug Link Bio *</label>
+                    <div class="flex items-stretch bg-slate-50 border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-brand-500 focus-within:bg-white">
+                        <span class="px-3 flex items-center bg-slate-100/90 border-r border-slate-200 text-xs font-mono text-slate-500 whitespace-nowrap shrink-0 select-none">?creator=</span>
+                        <input type="text" id="reg-creator-slug" required minlength="3" maxlength="30" oninput="handleUsernameInput(this)" placeholder="rinawijaya"
+                               class="w-full min-w-0 px-3 py-2 text-xs sm:text-sm font-mono bg-transparent focus:outline-none lowercase">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1 break-all">Hanya huruf kecil, angka, titik, atau tanda hubung (-). Preview: <span id="reg-slug-preview" class="font-mono text-brand-600 font-semibold">?creator=username</span></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Profesi / Tagline Singkat *</label>
+                    <input type="text" id="reg-creator-tagline" required placeholder="UI Designer & Notion Creator"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Kredensial *</label>
+                    <input type="email" id="reg-creator-email" required autocomplete="email" placeholder="rina@email.com"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (Min. 6 karakter) *</label>
+                    <div class="relative">
+                        <input type="password" id="reg-creator-password" required minlength="6" autocomplete="new-password" placeholder="••••••••"
+                               class="w-full pl-3.5 pr-10 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <button type="button" onclick="togglePasswordVisibility('reg-creator-password', 'reg-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Tampilkan / Sembunyikan Password">
+                            <i id="reg-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="creator-register-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200/70"></p>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeCreatorPinModal()" class="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition">
+                        Daftar & Masuk
                     </button>
                 </div>
             </form>
@@ -1025,29 +1120,27 @@
                     isSupabaseConnected = true;
                     updateSupabaseStatusUI(true);
 
-                    if (prodData.length > 0) {
-                        products = prodData.map(row => ({
-                            id: row.id,
-                            creatorId: row.creator_id || CREATOR_ID,
-                            title: row.title,
-                            category: row.category,
-                            badge: row.badge || '',
-                            price: Number(row.price) || 0,
-                            originalPrice: Number(row.original_price) || Number(row.price) || 0,
-                            rating: Number(row.rating) || 5.0,
-                            sales: Number(row.sales) || 0,
-                            image: row.image || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
-                            shortDesc: row.short_desc || '',
-                            description: row.description || '',
-                            features: Array.isArray(row.features) ? row.features : [],
-                            format: row.format || 'File Digital',
-                            size: row.size || '10 MB',
-                            downloadUrl: row.download_url || 'https://karyadigital.id/akses/file-digital',
-                            isPublished: row.is_published !== false,
-                            reviews: Array.isArray(row.reviews) ? row.reviews : []
-                        }));
-                        renderProducts();
-                    }
+                    products = prodData.map(row => ({
+                        id: row.id,
+                        creatorId: row.creator_id || CREATOR_ID,
+                        title: row.title,
+                        category: row.category,
+                        badge: row.badge || '',
+                        price: Number(row.price) || 0,
+                        originalPrice: Number(row.original_price) || Number(row.price) || 0,
+                        rating: Number(row.rating) || 5.0,
+                        sales: Number(row.sales) || 0,
+                        image: row.image || 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
+                        shortDesc: row.short_desc || '',
+                        description: row.description || '',
+                        features: Array.isArray(row.features) ? row.features : [],
+                        format: row.format || 'File Digital',
+                        size: row.size || '10 MB',
+                        downloadUrl: row.download_url || 'https://karyadigital.id/akses/file-digital',
+                        isPublished: row.is_published !== false,
+                        reviews: Array.isArray(row.reviews) ? row.reviews : []
+                    }));
+                    renderProducts();
 
                     const { data: settingData } = await supabaseClient
                         .from('payment_settings')
@@ -1077,7 +1170,8 @@
                             youtubeUrl: creatorData.youtube_url || '',
                             websiteUrl: creatorData.website_url || '',
                             verified: true,
-                            pin: creatorData.creator_pin || '1234'
+                            email: creatorData.creator_email || creatorProfile.email,
+                            password: creatorData.creator_password || creatorData.creator_pin || creatorProfile.password
                         };
                         applyCreatorProfileToUI();
                     }
@@ -1309,21 +1403,25 @@
         // ==========================================
         // 2. APPLICATION STATE & PEMISAHAN MODE
         // ==========================================
-        const CREATOR_ID = 'creator-1';
-        let creatorProfile = {
-            slug: 'ardianpratama',
-            name: 'Ardian Pratama',
-            tagline: 'Product Designer & Digital Notion Creator',
-            bio: 'Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
-            bannerTheme: 'indigo',
-            instagramUrl: '',
-            youtubeUrl: '',
-            websiteUrl: '',
-            verified: true,
-            pin: '1234'
-        };
-
+        let CREATOR_ID = window.sessionStorage.getItem('active_creator_id') || 'creator-1';
+        let registeredCreators = [
+            {
+                id: 'creator-1',
+                slug: 'ardianpratama',
+                name: 'Ardian Pratama',
+                tagline: 'Product Designer & Digital Notion Creator',
+                bio: 'Membantu freelancer & kreator bekerja 3x lebih produktif lewat sistem Notion, UI Kit, dan E-Book praktis siap pakai.',
+                avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=240&q=80',
+                bannerTheme: 'indigo',
+                instagramUrl: '',
+                youtubeUrl: '',
+                websiteUrl: '',
+                verified: true,
+                email: 'ardian@karyadigital.id',
+                password: 'Admin123!'
+            }
+        ];
+        let creatorProfile = { ...registeredCreators[0] };
         const BANNER_THEMES = {
             indigo: 'from-brand-600 via-indigo-600 to-violet-600',
             emerald: 'from-emerald-600 via-teal-600 to-cyan-600',
@@ -1332,7 +1430,7 @@
             sky: 'from-sky-500 via-blue-600 to-indigo-600'
         };
 
-        let isCreatorAuthenticated = false;
+        let isCreatorAuthenticated = window.sessionStorage.getItem('creator_auth') === 'true';
         let activeCategory = 'Semua';
         let searchQuery = '';
         let currentProduct = null;
@@ -1384,6 +1482,7 @@
             const modal = document.getElementById('header-settings-modal');
             if (modal.classList.contains('hidden')) {
                 document.getElementById('hdr-name-input').value = creatorProfile.name;
+                document.getElementById('hdr-slug-input').value = creatorProfile.slug || '';
                 document.getElementById('hdr-tagline-input').value = creatorProfile.tagline;
                 document.getElementById('hdr-bio-input').value = creatorProfile.bio;
                 document.getElementById('hdr-avatar-input').value = creatorProfile.avatarUrl;
@@ -1392,7 +1491,8 @@
                 document.getElementById('hdr-yt-input').value = creatorProfile.youtubeUrl;
                 document.getElementById('hdr-web-input').value = creatorProfile.websiteUrl;
                 document.getElementById('hdr-verified-input').checked = creatorProfile.verified;
-                document.getElementById('hdr-pin-input').value = creatorProfile.pin;
+                document.getElementById('hdr-email-input').value = creatorProfile.email;
+                document.getElementById('hdr-password-input').value = '';
             }
             modal.classList.toggle('hidden');
             lucide.createIcons();
@@ -1401,6 +1501,10 @@
         async function saveHeaderSettings(event) {
             event.preventDefault();
             creatorProfile.name = document.getElementById('hdr-name-input').value.trim() || 'Kreator Digital';
+            const cleanedSlug = sanitizeSlugValue(document.getElementById('hdr-slug-input').value);
+            if (cleanedSlug.length >= 3) {
+                creatorProfile.slug = cleanedSlug;
+            }
             creatorProfile.tagline = document.getElementById('hdr-tagline-input').value.trim();
             creatorProfile.bio = document.getElementById('hdr-bio-input').value.trim();
             creatorProfile.avatarUrl = document.getElementById('hdr-avatar-input').value.trim() || creatorProfile.avatarUrl;
@@ -1409,35 +1513,87 @@
             creatorProfile.youtubeUrl = document.getElementById('hdr-yt-input').value.trim();
             creatorProfile.websiteUrl = document.getElementById('hdr-web-input').value.trim();
             creatorProfile.verified = document.getElementById('hdr-verified-input').checked;
-            creatorProfile.pin = document.getElementById('hdr-pin-input').value.trim() || '1234';
+            creatorProfile.email = document.getElementById('hdr-email-input').value.trim().toLowerCase() || creatorProfile.email;
 
-            applyCreatorProfileToUI();
-
-            if (isSupabaseConnected && supabaseClient) {
-                const { error } = await supabaseClient
-                    .from('creators')
-                    .upsert([{
-                        id: CREATOR_ID,
-                        slug: creatorProfile.slug,
-                        name: creatorProfile.name,
-                        tagline: creatorProfile.tagline,
-                        bio: creatorProfile.bio,
-                        avatar_url: creatorProfile.avatarUrl,
-                        banner_theme: creatorProfile.bannerTheme,
-                        instagram_url: creatorProfile.instagramUrl,
-                        youtube_url: creatorProfile.youtubeUrl,
-                        website_url: creatorProfile.websiteUrl,
-                        creator_pin: creatorProfile.pin,
-                        updated_at: new Date().toISOString()
-                    }], { onConflict: 'id' });
-                if (error) {
-                    showToast('Gagal menyimpan profil ke Supabase: ' + error.message);
-                    return;
-                }
+            const newPwd = document.getElementById('hdr-password-input').value;
+            if (newPwd && newPwd.length >= 6) {
+                creatorProfile.password = newPwd;
             }
 
+            const idx = registeredCreators.findIndex(c => c.id === CREATOR_ID);
+            if (idx >= 0) {
+                registeredCreators[idx] = { ...creatorProfile };
+            }
+
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient.from('creators').upsert({
+                    id: CREATOR_ID,
+                    slug: creatorProfile.slug,
+                    name: creatorProfile.name,
+                    tagline: creatorProfile.tagline,
+                    bio: creatorProfile.bio,
+                    avatar_url: creatorProfile.avatarUrl,
+                    banner_theme: creatorProfile.bannerTheme,
+                    instagram_url: creatorProfile.instagramUrl,
+                    youtube_url: creatorProfile.youtubeUrl,
+                    website_url: creatorProfile.websiteUrl,
+                    creator_email: creatorProfile.email,
+                    creator_password: creatorProfile.password,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'id' });
+            }
+
+            applyCreatorProfileToUI();
+            if (!document.getElementById('view-creator-dashboard').classList.contains('hidden')) {
+                document.getElementById('creator-share-url-text').textContent = getBuyerShareUrl();
+            }
             toggleHeaderSettingsModal();
-            showToast('Perubahan header & profil kreator berhasil disimpan!');
+            showToast('Perubahan header & kredensial kreator berhasil disimpan!');
+        }
+
+        function sanitizeSlugValue(raw) {
+            return String(raw || '')
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9._-]/g, '')
+                .replace(/[-_.]{2,}/g, '-')
+                .replace(/^[-_.]+|[-_.]+$/g, '');
+        }
+
+        let isSlugManuallyEdited = false;
+
+        function autoSuggestSlugFromName(nameVal) {
+            if (isSlugManuallyEdited) return;
+            const slugInput = document.getElementById('reg-creator-slug');
+            if (!slugInput) return;
+            const suggested = sanitizeSlugValue(nameVal).slice(0, 30);
+            slugInput.value = suggested;
+            updateSlugPreview(suggested);
+        }
+
+        function handleUsernameInput(inputEl) {
+            isSlugManuallyEdited = true;
+            const cleaned = String(inputEl.value || '')
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9._-]/g, '');
+            inputEl.value = cleaned;
+            updateSlugPreview(cleaned);
+        }
+
+        function sanitizeUsernameField(inputEl) {
+            inputEl.value = String(inputEl.value || '')
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9._-]/g, '');
+        }
+
+        function updateSlugPreview(val) {
+            const previewEl = document.getElementById('reg-slug-preview');
+            if (previewEl) {
+                previewEl.textContent = `?creator=${val || 'username'}`;
+            }
         }
 
         function formatRupiah(number) {
@@ -1456,14 +1612,13 @@
         }
 
         function getBuyerShareUrl() {
-            const base = window.location.origin && window.location.origin !== 'null'
-                ? window.location.origin + window.location.pathname
-                : 'https://karyadigital.vercel.app/';
-            return `${base}?mode=buyer`;
+            const baseUrl = window.location.origin + window.location.pathname;
+            const slugParam = creatorProfile.slug ? `&creator=${encodeURIComponent(creatorProfile.slug)}` : '';
+            return `${baseUrl}?mode=buyer${slugParam}`;
         }
 
         function copyBioLink() {
-            copyToClipboard(getBuyerShareUrl(), 'Link khusus pembeli berhasil disalin!');
+            copyToClipboard(getBuyerShareUrl(), 'Link Pembeli berhasil disalin!');
         }
 
         function copyToClipboard(text, successMsg) {
@@ -1476,66 +1631,42 @@
             showToast(successMsg);
         }
 
+        function updateTopBarForRole(isCreatorView) {
+            const roleBadge = document.getElementById('header-role-badge');
+            const btnBuyer = document.getElementById('btn-switch-buyer');
+            const btnDashboard = document.getElementById('btn-back-to-dashboard');
+            const btnLogout = document.getElementById('btn-creator-logout');
+
+            if (isCreatorView && isCreatorAuthenticated) {
+                roleBadge.textContent = 'Dashboard Kreator';
+                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-600/30 text-brand-300 border border-brand-500/40';
+                btnBuyer.classList.remove('hidden');
+                btnDashboard.classList.add('hidden');
+                btnLogout.classList.remove('hidden');
+            } else if (!isCreatorView && isCreatorAuthenticated) {
+                roleBadge.textContent = 'Pratinjau Pembeli';
+                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-600/30 text-emerald-300 border border-emerald-500/40';
+                btnBuyer.classList.add('hidden');
+                btnDashboard.classList.remove('hidden');
+                btnLogout.classList.remove('hidden');
+            } else {
+                roleBadge.textContent = 'Etalase Resmi';
+                roleBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300';
+                btnBuyer.classList.add('hidden');
+                btnDashboard.classList.add('hidden');
+                btnLogout.classList.add('hidden');
+            }
+        }
+
         function switchView(viewId) {
             const views = ['view-creator-dashboard', 'view-storefront', 'view-product-detail', 'view-checkout', 'view-payment-invoice'];
             views.forEach(id => {
                 const el = document.getElementById(id);
-                if (id === viewId) {
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
+                if (el) el.classList.toggle('hidden', id !== viewId);
             });
-
-            const isCreatorView = viewId === 'view-creator-dashboard';
-            document.getElementById('header-role-badge').textContent = isCreatorView ? 'Halaman Kreator' : 'Link Pembeli';
-            document.getElementById('header-role-badge').className = isCreatorView
-                ? 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-brand-600/30 text-brand-300 border border-brand-500/30'
-                : 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300';
-
-            document.getElementById('btn-switch-creator').classList.toggle('hidden', isCreatorView);
-            document.getElementById('btn-switch-buyer').classList.toggle('hidden', !isCreatorView);
-
+            updateTopBarForRole(viewId === 'view-creator-dashboard');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             lucide.createIcons();
-        }
-
-        function openCreatorAuthOrDashboard() {
-            if (isCreatorAuthenticated) {
-                showCreatorDashboard();
-            } else {
-                document.getElementById('creator-pin-input').value = '';
-                document.getElementById('creator-pin-modal').classList.remove('hidden');
-                setTimeout(() => document.getElementById('creator-pin-input').focus(), 100);
-            }
-        }
-
-        function closeCreatorPinModal() {
-            document.getElementById('creator-pin-modal').classList.add('hidden');
-        }
-
-        function verifyCreatorPin(event) {
-            event.preventDefault();
-            const pin = document.getElementById('creator-pin-input').value.trim();
-            if (pin === creatorProfile.pin) {
-                isCreatorAuthenticated = true;
-                closeCreatorPinModal();
-                showCreatorDashboard();
-                showToast('Selamat datang di Halaman Kreator!');
-            } else {
-                showToast('PIN Kreator salah! Gunakan PIN default: ' + creatorProfile.pin);
-            }
-        }
-
-        function showCreatorDashboard() {
-            document.getElementById('creator-share-url-text').textContent = getBuyerShareUrl();
-            renderCreatorDashboardData();
-            switchView('view-creator-dashboard');
-        }
-
-        function switchToBuyerMode() {
-            showStorefront();
-            showToast('Menampilkan tampilan Link Pembeli');
         }
 
         function showStorefront() {
@@ -1543,71 +1674,316 @@
             switchView('view-storefront');
         }
 
+        function switchToBuyerMode() {
+            showStorefront();
+        }
+
         function backToProductDetail() {
             switchView('view-product-detail');
         }
 
-        async function renderCreatorDashboardData() {
-            document.getElementById('stat-total-products').textContent = products.length;
+        function openCreatorAuthOrDashboard() {
+            if (isCreatorAuthenticated) {
+                showCreatorDashboard();
+                return;
+            }
+            switchAuthTab('login');
+            document.getElementById('creator-login-email').value = '';
+            document.getElementById('creator-login-password').value = '';
+            document.getElementById('creator-login-error').classList.add('hidden');
+            document.getElementById('creator-pin-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCreatorPinModal() {
+            document.getElementById('creator-pin-modal').classList.add('hidden');
+        }
+
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            if (!isLogin) {
+                isSlugManuallyEdited = false;
+                updateSlugPreview('');
+            }
+            document.getElementById('form-creator-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('form-creator-register').classList.toggle('hidden', isLogin);
+
+            const loginTabBtn = document.getElementById('tab-auth-login');
+            const regTabBtn = document.getElementById('tab-auth-register');
+            if (isLogin) {
+                loginTabBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
+                regTabBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                document.getElementById('auth-modal-title').textContent = 'Login Kredensial Kreator';
+            } else {
+                regTabBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-sm transition';
+                loginTabBtn.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                document.getElementById('auth-modal-title').textContent = 'Daftar Akun Kreator Baru';
+            }
+            document.getElementById('creator-login-error').classList.add('hidden');
+            document.getElementById('creator-register-error').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            if (icon) {
+                icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            }
+        }
+
+        async function verifyCreatorCredentials(event) {
+            event.preventDefault();
+            const emailInput = document.getElementById('creator-login-email').value.trim().toLowerCase();
+            const pwdInput = document.getElementById('creator-login-password').value;
+            const errEl = document.getElementById('creator-login-error');
+
+            let matchedCreator = registeredCreators.find(
+                c => c.email.toLowerCase() === emailInput && c.password === pwdInput
+            );
+
+            if (!matchedCreator && isSupabaseConnected && supabaseClient) {
+                const { data } = await supabaseClient
+                    .from('creators')
+                    .select('*')
+                    .eq('creator_email', emailInput)
+                    .eq('creator_password', pwdInput)
+                    .maybeSingle();
+
+                if (data) {
+                    matchedCreator = {
+                        id: data.id,
+                        slug: data.slug || 'kreator',
+                        name: data.name,
+                        tagline: data.tagline || 'Digital Product Creator',
+                        bio: data.bio || '',
+                        avatarUrl: data.avatar_url || creatorProfile.avatarUrl,
+                        bannerTheme: data.banner_theme || 'indigo',
+                        instagramUrl: data.instagram_url || '',
+                        youtubeUrl: data.youtube_url || '',
+                        websiteUrl: data.website_url || '',
+                        verified: true,
+                        email: data.creator_email,
+                        password: data.creator_password
+                    };
+                    registeredCreators.push(matchedCreator);
+                }
+            }
+
+            if (matchedCreator) {
+                CREATOR_ID = matchedCreator.id;
+                creatorProfile = { ...matchedCreator };
+                isCreatorAuthenticated = true;
+                window.sessionStorage.setItem('creator_auth', 'true');
+                window.sessionStorage.setItem('active_creator_id', CREATOR_ID);
+                errEl.classList.add('hidden');
+                closeCreatorPinModal();
+                applyCreatorProfileToUI();
+                if (isSupabaseConnected) await initSupabase();
+                showCreatorDashboard();
+                showToast(`Selamat datang kembali, ${creatorProfile.name}!`);
+            } else {
+                errEl.textContent = 'Email atau password kreator tidak sesuai.';
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function registerNewCreator(event) {
+            event.preventDefault();
+            const name = document.getElementById('reg-creator-name').value.trim();
+            const slug = sanitizeSlugValue(document.getElementById('reg-creator-slug').value);
+            const tagline = document.getElementById('reg-creator-tagline').value.trim();
+            const email = document.getElementById('reg-creator-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-creator-password').value;
+            const errEl = document.getElementById('creator-register-error');
+
+            if (!slug || slug.length < 3) {
+                errEl.textContent = 'Username / slug link minimal 3 karakter (huruf kecil, angka, titik, atau tanda hubung).';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const emailExists = registeredCreators.some(c => c.email.toLowerCase() === email);
+            const slugExists = registeredCreators.some(c => c.slug === slug);
+            if (emailExists || slugExists) {
+                errEl.textContent = 'Email atau username link sudah terdaftar. Gunakan yang lain.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const newCreatorId = 'creator-' + Date.now();
+            const newCreatorObj = {
+                id: newCreatorId,
+                slug,
+                name,
+                tagline: tagline || 'Digital Product Creator',
+                bio: `Selamat datang di etalase produk digital resmi ${name}.`,
+                avatarUrl: `https://placehold.co/240x240/4f46e5/ffffff?text=${encodeURIComponent(name.slice(0, 2).toUpperCase())}`,
+                bannerTheme: 'indigo',
+                instagramUrl: '',
+                youtubeUrl: '',
+                websiteUrl: '',
+                verified: true,
+                email,
+                password
+            };
+
+            if (isSupabaseConnected && supabaseClient) {
+                const { error } = await supabaseClient.from('creators').insert({
+                    id: newCreatorObj.id,
+                    slug: newCreatorObj.slug,
+                    name: newCreatorObj.name,
+                    tagline: newCreatorObj.tagline,
+                    bio: newCreatorObj.bio,
+                    avatar_url: newCreatorObj.avatarUrl,
+                    banner_theme: newCreatorObj.bannerTheme,
+                    creator_email: newCreatorObj.email,
+                    creator_password: newCreatorObj.password
+                });
+                if (error) {
+                    errEl.textContent = 'Gagal mendaftar ke database: ' + error.message;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            registeredCreators.push(newCreatorObj);
+            CREATOR_ID = newCreatorId;
+            creatorProfile = { ...newCreatorObj };
+            paymentConfig.accountName = name;
+            paymentConfig.qrisMerchantName = name.toUpperCase() + ' STORE';
+            products = [];
+
+            isCreatorAuthenticated = true;
+            window.sessionStorage.setItem('creator_auth', 'true');
+            window.sessionStorage.setItem('active_creator_id', CREATOR_ID);
+
+            errEl.classList.add('hidden');
+            closeCreatorPinModal();
+            applyCreatorProfileToUI();
+            renderProducts();
+            showCreatorDashboard();
+            showToast(`Akun kreator ${name} berhasil dibuat!`);
+        }
+
+        function logoutCreator() {
+            isCreatorAuthenticated = false;
+            window.sessionStorage.removeItem('creator_auth');
+            showStorefront();
+            showToast('Berhasil keluar dari sesi kreator.');
+        }
+
+        function showCreatorDashboard() {
+            if (!isCreatorAuthenticated) {
+                openCreatorAuthOrDashboard();
+                return;
+            }
+            const shareEl = document.getElementById('creator-share-url-text');
+            if (shareEl) shareEl.textContent = getBuyerShareUrl();
+            const loginUrlEl = document.getElementById('creator-login-url-text');
+            if (loginUrlEl) loginUrlEl.textContent = `${window.location.origin}${window.location.pathname}?mode=creator`;
+
+            renderCreatorProductsList();
+            loadCreatorOrders();
+            switchView('view-creator-dashboard');
+        }
+
+        function renderCreatorProductsList() {
             const listEl = document.getElementById('creator-products-list');
+            document.getElementById('stat-total-products').textContent = products.length;
+
+            if (products.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada produk. Klik "Tambah Produk" untuk membuat produk digital pertama Anda.</p>`;
+                return;
+            }
+
             listEl.innerHTML = products.map(p => `
                 <div class="py-3.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
-                        <img src="${p.image}" class="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0">
+                        <img src="${p.image}" onerror="this.src='https://placehold.co/100x100/e2e8f0/475569?text=IMG'" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
                         <div class="min-w-0">
-                            <span class="text-[10px] font-bold text-brand-600 uppercase">${p.category}</span>
-                            <p class="font-display font-bold text-sm text-slate-900 truncate">${p.title}</p>
-                            <p class="text-xs font-semibold text-slate-500">${formatRupiah(p.price)} • ${p.sales} terjual</p>
+                            <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${p.title}</p>
+                            <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                                <span>${p.category}</span>
+                                <span>•</span>
+                                <span class="font-bold text-brand-600">${formatRupiah(p.price)}</span>
+                                <span>•</span>
+                                <span class="${p.isPublished !== false ? 'text-emerald-600 font-semibold' : 'text-amber-600'}">${p.isPublished !== false ? 'Publik' : 'Draft'}</span>
+                            </div>
                         </div>
                     </div>
-                    <button onclick="openProductDetail('${p.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl shrink-0 transition">
-                        Pratinjau
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openProductDetail('${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                            Lihat
+                        </button>
+                        <button onclick="deleteProduct('${p.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Hapus Produk">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                 </div>
             `).join('');
+            lucide.createIcons();
+        }
 
-            await loadCreatorOrders();
+        async function deleteProduct(productId) {
+            products = products.filter(p => p.id !== productId);
+            if (isSupabaseConnected && supabaseClient) {
+                await supabaseClient.from('products').delete().eq('id', productId);
+            }
+            renderCreatorProductsList();
+            renderProducts();
+            showToast('Produk berhasil dihapus.');
         }
 
         async function loadCreatorOrders() {
+            const container = document.getElementById('creator-orders-list');
             let ordersToDisplay = [...localOrders];
+
             if (isSupabaseConnected && supabaseClient) {
                 const { data } = await supabaseClient
                     .from('orders')
                     .select('*')
                     .eq('creator_id', CREATOR_ID)
                     .order('created_at', { ascending: false });
-                if (data) ordersToDisplay = data;
+
+                if (Array.isArray(data)) {
+                    ordersToDisplay = data.map(o => ({
+                        invoiceId: o.invoice_id,
+                        productTitle: o.product_title,
+                        buyerName: o.buyer_name,
+                        buyerEmail: o.buyer_email,
+                        methodName: o.payment_method,
+                        total: Number(o.total_amount) || 0,
+                        status: o.status
+                    }));
+                }
             }
 
             document.getElementById('stat-total-orders').textContent = ordersToDisplay.length;
-            const paidRevenue = ordersToDisplay
+            const totalRev = ordersToDisplay
                 .filter(o => o.status === 'PAID')
-                .reduce((sum, o) => sum + (o.total_amount || 0), 0);
-            document.getElementById('stat-total-revenue').textContent = formatRupiah(paidRevenue);
+                .reduce((acc, o) => acc + o.total, 0);
+            document.getElementById('stat-total-revenue').textContent = formatRupiah(totalRev);
 
-            const ordersContainer = document.getElementById('creator-orders-list');
             if (ordersToDisplay.length === 0) {
-                ordersContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada transaksi pembeli masuk.</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada transaksi pembeli masuk.</p>`;
                 return;
             }
 
-            ordersContainer.innerHTML = ordersToDisplay.map(o => `
+            container.innerHTML = ordersToDisplay.map(o => `
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="font-mono text-xs font-bold text-slate-800">${o.invoice_id}</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                                ${o.status}
-                            </span>
+                            <span class="font-mono text-xs font-bold text-slate-800">${o.invoiceId}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${o.status}</span>
                         </div>
-                        <p class="text-xs font-bold text-slate-900 mt-1">${o.product_title}</p>
-                        <p class="text-[11px] text-slate-500">Pembeli: ${o.buyer_name} (${o.buyer_email})</p>
+                        <p class="text-xs font-bold text-slate-900 mt-1">${o.productTitle}</p>
+                        <p class="text-[11px] text-slate-500">${o.buyerName} (${o.buyerEmail}) • ${o.methodName}</p>
                     </div>
-                    <div class="text-left sm:text-right">
-                        <span class="font-display font-extrabold text-sm text-brand-600 block">${formatRupiah(o.total_amount)}</span>
-                        <span class="text-[11px] text-slate-400">${o.payment_method}</span>
-                    </div>
+                    <span class="font-display font-extrabold text-sm text-brand-600">${formatRupiah(o.total)}</span>
                 </div>
             `).join('');
         }
@@ -1634,13 +2010,14 @@
 
         function renderProducts() {
             const grid = document.getElementById('product-grid');
-            const publishedProducts = products.filter(p => p.isPublished !== false);
-            let filtered = activeCategory === 'Semua' 
-                ? publishedProducts 
-                : publishedProducts.filter(p => p.category === activeCategory);
+            let filtered = products.filter(p => p.isPublished !== false);
+            if (activeCategory !== 'Semua') {
+                filtered = filtered.filter(p => p.category === activeCategory);
+            }
+
             if (searchQuery) {
-                filtered = filtered.filter(p => 
-                    p.title.toLowerCase().includes(searchQuery) || 
+                filtered = filtered.filter(p =>
+                    p.title.toLowerCase().includes(searchQuery) ||
                     p.shortDesc.toLowerCase().includes(searchQuery) ||
                     p.category.toLowerCase().includes(searchQuery)
                 );
@@ -1661,18 +2038,18 @@
             }
 
             grid.innerHTML = filtered.map(product => {
-                const discountPercent = product.originalPrice > product.price 
-                    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+                const discountPercent = product.originalPrice > product.price
+                    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
                     : 0;
 
                 return `
-                <div onclick="openProductDetail('${product.id}')" 
+                <div onclick="openProductDetail('${product.id}')"
                      class="group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between">
                     <div>
                         <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                            <img src="${product.image}" 
+                            <img src="${product.image}"
                                  onerror="this.src='https://placehold.co/600x375/e2e8f0/475569?text=Produk+Digital'"
-                                 alt="${product.title}" 
+                                 alt="${product.title}"
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                             <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 backdrop-blur-md text-slate-800 shadow-sm">
@@ -1683,7 +2060,7 @@
                                 ${product.badge}
                             </span>` : ''}
                         </div>
-                        
+
                         <div class="p-4 sm:p-5 space-y-2">
                             <div class="flex items-center justify-between text-xs text-slate-500">
                                 <span class="inline-flex items-center gap-1 font-bold text-amber-600">
@@ -1734,7 +2111,7 @@
                 this.src = 'https://placehold.co/900x500/e2e8f0/475569?text=Preview+Produk';
             };
             document.getElementById('detail-category').textContent = product.category;
-            
+
             const badgeEl = document.getElementById('detail-badge');
             if (product.badge) {
                 badgeEl.textContent = product.badge;
@@ -1767,7 +2144,7 @@
             document.getElementById('detail-size').textContent = product.size;
 
             const featuresList = document.getElementById('detail-features');
-            featuresList.innerHTML = product.features.map(item => `
+            featuresList.innerHTML = (product.features || []).map(item => `
                 <li class="flex items-start gap-2.5">
                     <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
                         <i data-lucide="check" class="w-3 h-3"></i>
@@ -1777,7 +2154,7 @@
             `).join('');
 
             const reviewsContainer = document.getElementById('detail-reviews');
-            reviewsContainer.innerHTML = product.reviews.map(rev => `
+            reviewsContainer.innerHTML = (product.reviews || []).map(rev => `
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
                     <div class="flex items-center justify-between">
                         <div>
@@ -1828,14 +2205,14 @@
             const enabledMethods = paymentConfig.methods.filter(m => m.enabled);
 
             if (enabledMethods.length === 0) {
-                container.innerHTML = `<p class="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl">Belum ada metode pembayaran yang diaktifkan.</p>`;
+                container.innerHTML = `<p class="text-xs text-rose-600 bg-rose-50 p-3 rounded-xl">Belum ada metode pembayaran yang diaktifkan oleh kreator.</p>`;
                 return;
             }
 
             container.innerHTML = enabledMethods.map(method => {
                 const isSelected = method.id === selectedPaymentMethodId;
                 return `
-                <label onclick="selectPaymentMethod('${method.id}')" 
+                <label onclick="selectPaymentMethod('${method.id}')"
                        class="flex items-center justify-between p-3.5 rounded-2xl border ${isSelected ? 'border-brand-600 bg-brand-50/40 ring-1 ring-brand-600' : 'border-slate-200 bg-white hover:bg-slate-50'} cursor-pointer transition">
                     <div class="flex items-center gap-3">
                         <input type="radio" name="payment_method" value="${method.id}" ${isSelected ? 'checked' : ''} class="text-brand-600 focus:ring-brand-500">
@@ -1882,7 +2259,7 @@
         }
 
         function updateCheckoutSummary() {
-            if (!currentProduct) return;
+            if (!currentProduct) return { subtotal: 0, discountAmount: 0, fee: 0, total: 0 };
             const subtotal = currentProduct.price;
             const discountAmount = Math.round(subtotal * (promoDiscountPercent / 100));
             const activeMethod = paymentConfig.methods.find(m => m.id === selectedPaymentMethodId) || { fee: 0 };
@@ -1890,7 +2267,7 @@
             const total = Math.max(0, subtotal - discountAmount + fee);
 
             document.getElementById('summary-subtotal').textContent = formatRupiah(subtotal);
-            
+
             const discountRow = document.getElementById('summary-discount-row');
             if (discountAmount > 0) {
                 discountRow.classList.remove('hidden');
@@ -1923,29 +2300,31 @@
             currentOrder = {
                 invoiceId: randomInv,
                 product: currentProduct,
+                productTitle: currentProduct.title,
                 buyerName,
                 buyerPhone,
                 buyerEmail,
                 method: activeMethod,
-                total: summary.total
-            };
-
-            const orderRecord = {
-                invoice_id: currentOrder.invoiceId,
-                creator_id: CREATOR_ID,
-                product_id: currentProduct.id,
-                product_title: currentProduct.title,
-                buyer_name: buyerName,
-                buyer_phone: buyerPhone,
-                buyer_email: buyerEmail,
-                payment_method: activeMethod.name,
-                total_amount: summary.total,
+                methodName: activeMethod.name,
+                total: summary.total,
                 status: 'PENDING'
             };
-            localOrders.unshift(orderRecord);
+
+            localOrders.unshift({ ...currentOrder });
 
             if (isSupabaseConnected && supabaseClient) {
-                await supabaseClient.from('orders').insert([orderRecord]);
+                await supabaseClient.from('orders').insert({
+                    invoice_id: currentOrder.invoiceId,
+                    creator_id: CREATOR_ID,
+                    product_id: currentProduct.id,
+                    product_title: currentProduct.title,
+                    buyer_name: buyerName,
+                    buyer_phone: buyerPhone,
+                    buyer_email: buyerEmail,
+                    payment_method: activeMethod.name,
+                    total_amount: summary.total,
+                    status: 'PENDING'
+                });
             }
 
             document.getElementById('invoice-pending-header').classList.remove('hidden');
@@ -2004,152 +2383,10 @@
         async function simulatePaymentSuccess() {
             if (!currentOrder) return;
             clearInterval(countdownInterval);
+            currentOrder.status = 'PAID';
 
-            const localIdx = localOrders.findIndex(o => o.invoice_id === currentOrder.invoiceId);
-            if (localIdx !== -1) localOrders[localIdx].status = 'PAID';
-
-            if (isSupabaseConnected && supabaseClient) {
-                await supabaseClient
-                    .from('orders')
-                    .update({ status: 'PAID' })
-                    .eq('invoice_id', currentOrder.invoiceId);
-            }
-
-            document.getElementById('invoice-pending-header').classList.add('hidden');
-            document.getElementById('instruction-qris').classList.add('hidden');
-            document.getElementById('instruction-va').classList.add('hidden');
-            document.getElementById('pending-actions-box').classList.add('hidden');
-
-            document.getElementById('paid-buyer-email').textContent = currentOrder.buyerEmail;
-            document.getElementById('paid-product-name').textContent = currentOrder.product.title;
-            document.getElementById('payment-success-box').classList.remove('hidden');
-
-            showToast('Pembayaran terverifikasi! Akses produk dibuka.');
-            lucide.createIcons();
-        }
-
-        function triggerProductDownload() {
-            if (!currentOrder) return;
-            const content = `=== TERIMA KASIH TELAH MEMBELI ===\n\nProduk: ${currentOrder.product.title}\nInvoice: ${currentOrder.invoiceId}\nPembeli: ${currentOrder.buyerName} (${currentOrder.buyerEmail})\n\nTautan Akses Produk Digital:\nhttps://karyadigital.id/akses/${currentOrder.product.id}?token=VERIFIED2026\n\nSimpan file ini sebagai bukti lisensi resmi Anda.`;
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Akses-${currentOrder.product.title.replace(/\s+/g, '-')}.txt`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('File akses produk sedang diunduh!');
-        }
-
-        // ==========================================
-        // 7. MODAL TAMBAH PRODUK & SETTING PEMBAYARAN
-        // ==========================================
-        function toggleDashboardModal() {
-            const modal = document.getElementById('dashboard-modal');
-            modal.classList.toggle('hidden');
-            lucide.createIcons();
-        }
-
-        async function handleAddProduct(event) {
-            event.preventDefault();
-            const title = document.getElementById('new-prod-title').value.trim();
-            const category = document.getElementById('new-prod-cat').value;
-            const badge = document.getElementById('new-prod-badge').value.trim();
-            const price = parseInt(document.getElementById('new-prod-price').value, 10) || 50000;
-            const originalPrice = parseInt(document.getElementById('new-prod-original').value, 10) || price;
-            const shortDesc = document.getElementById('new-prod-short').value.trim();
-            const description = document.getElementById('new-prod-desc').value.trim();
-            const featuresRaw = document.getElementById('new-prod-features').value.trim();
-            const features = featuresRaw ? featuresRaw.split(',').map(f => f.trim()).filter(Boolean) : ['Akses file instan selamanya'];
-
-            const newProduct = {
-                id: 'prod-' + Date.now(),
-                title,
-                category,
-                badge,
-                price,
-                originalPrice,
-                rating: 5.0,
-                sales: 1,
-                image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
-                shortDesc,
-                description,
-                features,
-                format: 'File Digital + Panduan',
-                size: '15.0 MB',
-                reviews: [
-                    { name: 'Pembeli Pertama', role: 'Verified Buyer', text: 'Produk sangat bermanfaat dan langsung bisa dipakai!' }
-                ]
-            };
-
-            if (isSupabaseConnected && supabaseClient) {
-                const { error } = await supabaseClient.from('orders').insert([orderRecord]);
-                if (error) {
-                    showToast('Peringatan: Pesanan gagal tercatat di Supabase (' + error.message + ')');
-                }
-            }
-
-            document.getElementById('invoice-pending-header').classList.remove('hidden');
-            document.getElementById('pending-actions-box').classList.remove('hidden');
-            document.getElementById('payment-success-box').classList.add('hidden');
-
-            document.getElementById('invoice-id').textContent = currentOrder.invoiceId;
-            document.getElementById('invoice-total-amount').textContent = formatRupiah(currentOrder.total);
-            document.getElementById('invoice-method-badge').textContent = `Metode: ${activeMethod.name}`;
-
-            if (activeMethod.type === 'qris') {
-                document.getElementById('instruction-qris').classList.remove('hidden');
-                document.getElementById('instruction-va').classList.add('hidden');
-                document.getElementById('qris-merchant-display').textContent = paymentConfig.qrisMerchantName;
-                document.getElementById('qris-nmid-display').textContent = `NMID: ${activeMethod.targetNumber}`;
-            } else {
-                document.getElementById('instruction-qris').classList.add('hidden');
-                document.getElementById('instruction-va').classList.remove('hidden');
-                document.getElementById('va-account-holder').textContent = `a.n. ${paymentConfig.accountName}`;
-                document.getElementById('va-number-display').textContent = activeMethod.targetNumber;
-            }
-
-            startCountdown(15 * 60);
-            switchView('view-payment-invoice');
-        }
-
-        function startCountdown(seconds) {
-            clearInterval(countdownInterval);
-            let remaining = seconds;
-            const display = document.getElementById('payment-countdown');
-
-            const updateTimer = () => {
-                const mins = Math.floor(remaining / 60);
-                const secs = remaining % 60;
-                display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                if (remaining <= 0) {
-                    clearInterval(countdownInterval);
-                    display.textContent = '00:00';
-                }
-                remaining--;
-            };
-            updateTimer();
-            countdownInterval = setInterval(updateTimer, 1000);
-        }
-
-        function copyNominal() {
-            if (!currentOrder) return;
-            copyToClipboard(currentOrder.total.toString(), 'Nominal pembayaran disalin!');
-        }
-
-        function copyVANumber() {
-            if (!currentOrder) return;
-            copyToClipboard(currentOrder.method.targetNumber, 'Nomor rekening / VA disalin!');
-        }
-
-        async function simulatePaymentSuccess() {
-            if (!currentOrder) return;
-            clearInterval(countdownInterval);
-
-            const localIdx = localOrders.findIndex(o => o.invoice_id === currentOrder.invoiceId);
-            if (localIdx !== -1) localOrders[localIdx].status = 'PAID';
+            const foundLocal = localOrders.find(o => o.invoiceId === currentOrder.invoiceId);
+            if (foundLocal) foundLocal.status = 'PAID';
 
             if (isSupabaseConnected && supabaseClient) {
                 await supabaseClient
@@ -2173,8 +2410,8 @@
 
         function triggerProductDownload() {
             if (!currentOrder) return;
-            const targetDownloadUrl = currentOrder.product.downloadUrl || `https://karyadigital.id/akses/${currentOrder.product.id}?token=VERIFIED2026`;
-            const content = `=== TERIMA KASIH TELAH MEMBELI ===\n\nProduk: ${currentOrder.product.title}\nInvoice: ${currentOrder.invoiceId}\nPembeli: ${currentOrder.buyerName} (${currentOrder.buyerEmail})\n\nTautan Akses Produk Digital:\n${targetDownloadUrl}\n\nSimpan file ini sebagai bukti lisensi resmi Anda.`;
+            const accessLink = currentOrder.product.downloadUrl || `https://karyadigital.id/akses/${currentOrder.product.id}?token=VERIFIED2026`;
+            const content = `=== TERIMA KASIH TELAH MEMBELI ===\n\nProduk: ${currentOrder.product.title}\nInvoice: ${currentOrder.invoiceId}\nPembeli: ${currentOrder.buyerName} (${currentOrder.buyerEmail})\n\nTautan Akses Produk Digital:\n${accessLink}\n\nSimpan file ini sebagai bukti lisensi resmi Anda.`;
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -2219,7 +2456,7 @@
                 price,
                 originalPrice,
                 rating: 5.0,
-                sales: 1,
+                sales: 0,
                 image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=900&q=80',
                 shortDesc,
                 description,
@@ -2234,7 +2471,7 @@
             };
 
             if (isSupabaseConnected && supabaseClient) {
-                const { error } = await supabaseClient.from('products').insert([{
+                const { error } = await supabaseClient.from('products').insert({
                     id: newProduct.id,
                     creator_id: CREATOR_ID,
                     title: newProduct.title,
@@ -2253,7 +2490,7 @@
                     download_url: newProduct.downloadUrl,
                     is_published: newProduct.isPublished,
                     reviews: newProduct.reviews
-                }]);
+                });
                 if (error) {
                     showToast('Gagal menyimpan ke Supabase: ' + error.message);
                     return;
@@ -2264,10 +2501,8 @@
             document.getElementById('add-product-form').reset();
             toggleDashboardModal();
             filterProducts('Semua');
-            if (!document.getElementById('view-creator-dashboard').classList.contains('hidden')) {
-                renderCreatorDashboardData();
-            }
-            showToast('Produk digital baru berhasil dipublikasikan!');
+            renderCreatorProductsList();
+            showToast('Produk digital baru berhasil disimpan!');
         }
 
         function togglePaymentSettingsModal() {
@@ -2291,11 +2526,7 @@
         function toggleGatewayApiInput() {
             const mode = document.querySelector('input[name="gateway_mode"]:checked').value;
             const apiBox = document.getElementById('gateway-api-box');
-            if (mode === 'gateway') {
-                apiBox.classList.remove('hidden');
-            } else {
-                apiBox.classList.add('hidden');
-            }
+            apiBox.classList.toggle('hidden', mode !== 'gateway');
         }
 
         function renderPaymentSettingsMethods() {
@@ -2339,17 +2570,11 @@
             });
 
             if (isSupabaseConnected && supabaseClient) {
-                const { error } = await supabaseClient
-                    .from('payment_settings')
-                    .upsert([{
-                        creator_id: CREATOR_ID,
-                        config: paymentConfig,
-                        updated_at: new Date().toISOString()
-                    }], { onConflict: 'creator_id' });
-                if (error) {
-                    showToast('Gagal menyimpan pengaturan pembayaran ke Supabase: ' + error.message);
-                    return;
-                }
+                await supabaseClient.from('payment_settings').upsert({
+                    creator_id: CREATOR_ID,
+                    config: paymentConfig,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'creator_id' });
             }
 
             if (!document.getElementById('view-checkout').classList.contains('hidden')) {
@@ -2361,20 +2586,40 @@
             showToast('Pengaturan pembayaran berhasil disimpan!');
         }
 
-        // Initialize on load
+        // ==========================================
+        // 8. INITIALIZATION ON PAGE LOAD
+        // ==========================================
         window.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const modeParam = urlParams.get('mode');
+            const slugParam = urlParams.get('creator');
+
+            if (slugParam) {
+                const foundBySlug = registeredCreators.find(c => c.slug === slugParam.toLowerCase());
+                if (foundBySlug) {
+                    CREATOR_ID = foundBySlug.id;
+                    creatorProfile = { ...foundBySlug };
+                }
+            } else {
+                const savedCreator = registeredCreators.find(c => c.id === CREATOR_ID);
+                if (savedCreator) creatorProfile = { ...savedCreator };
+            }
+
             applyCreatorProfileToUI();
             renderProducts();
-            lucide.createIcons();
             await initSupabase();
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const mode = urlParams.get('mode');
-            if (mode === 'creator') {
-                openCreatorAuthOrDashboard();
+            if (modeParam === 'creator') {
+                if (isCreatorAuthenticated) {
+                    showCreatorDashboard();
+                } else {
+                    showStorefront();
+                    openCreatorAuthOrDashboard();
+                }
             } else {
                 showStorefront();
             }
+            lucide.createIcons();
         });
     </script>
 </body>
